@@ -1,5 +1,7 @@
 using System;
 using Game.Core;
+using Game.Economy;
+using Game.Rewards;
 using Game.TreasureHunt;
 using UnityEngine;
 
@@ -10,23 +12,56 @@ namespace Game.App
     {
         [SerializeField] private RectTransform _uiRoot;
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
+        [SerializeField] private WalletHudView _walletHudViewPrefab;
 
         private TreasureHuntController _treasureHuntController;
+        private WalletHudController _walletHudController;
 
         private void Start()
         {
+            var logger = new UnityLogger();
+            ResourceCatalog catalog = CreateResourceCatalog();
             TreasureHuntConfig config = CreateTreasureHuntConfig();
-            TreasureHuntMinigameView view = Instantiate(_minigameViewPrefab, _uiRoot);
+            TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
+
+            // Checked before anything is built, so an invalid config can't start a round.
+            if (!config.RewardTable.IsValid(catalog, out string errorMessage))
+            {
+                logger.Error($"Invalid config: {errorMessage}");
+                minigameView.ShowInvalidConfig();
+                return;
+            }
+
+            var time = new SystemTime();
+            var walletSystem = new WalletSystem(catalog);
+            var rewardSystem = new RewardSystem(walletSystem);
+            var treasureHuntSystem = new TreasureHuntSystem(config);
+
+            WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
+            _walletHudController = new WalletHudController(walletSystem, catalog, walletHudView);
             _treasureHuntController = new TreasureHuntController(
-                new TreasureHuntSystem(config),
+                treasureHuntSystem,
                 config,
-                view,
-                new SystemTime());
+                rewardSystem,
+                minigameView,
+                time,
+                logger);
         }
 
         private void OnDestroy()
         {
             _treasureHuntController?.Dispose();
+            _walletHudController?.Dispose();
+        }
+
+        // Temporary: will come from a config asset through the config service.
+        private static ResourceCatalog CreateResourceCatalog()
+        {
+            return new ResourceCatalog(new[]
+            {
+                new ResourceDefinition("coins", "Coins"),
+                new ResourceDefinition("gems", "Gems")
+            });
         }
 
         // Temporary: will come from a config asset through the config service.
@@ -35,7 +70,12 @@ namespace Game.App
             return new TreasureHuntConfig(
                 chestCount: 9,
                 attemptCount: 3,
-                openingDuration: TimeSpan.FromSeconds(2));
+                openingDuration: TimeSpan.FromSeconds(2),
+                rewardTable: new RewardTable(new[]
+                {
+                    new RewardTableEntry("coins", minAmount: 50, maxAmount: 150),
+                    new RewardTableEntry("gems", minAmount: 5, maxAmount: 15)
+                }));
         }
     }
 }

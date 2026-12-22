@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Core;
+using Game.Rewards;
 
 namespace Game.TreasureHunt
 {
@@ -12,21 +13,27 @@ namespace Game.TreasureHunt
     {
         private readonly TreasureHuntSystem _system;
         private readonly TreasureHuntConfig _config;
+        private readonly RewardSystem _rewardSystem;
         private readonly TreasureHuntMinigameView _view;
         private readonly ITime _time;
+        private readonly ILogger _logger;
 
         private CancellationTokenSource _openingCancellation;
 
         public TreasureHuntController(
             TreasureHuntSystem system,
             TreasureHuntConfig config,
+            RewardSystem rewardSystem,
             TreasureHuntMinigameView view,
-            ITime time)
+            ITime time,
+            ILogger logger)
         {
             _system = system;
             _config = config;
+            _rewardSystem = rewardSystem;
             _view = view;
             _time = time;
+            _logger = logger;
 
             _view.StartClicked += OnStartClicked;
             _view.Round.ChestClicked += OnChestClicked;
@@ -107,9 +114,24 @@ namespace Game.TreasureHunt
             chestView.ShowOpened(chest.HasReward);
             ShowAttempts();
 
+            // This opening ended the round, so the win is seen, and the reward given, only once.
+            if (_system.Model.Phase == RoundPhase.Won)
+            {
+                GrantReward();
+            }
+
             if (_system.Model.Phase != RoundPhase.Playing)
             {
                 ShowPhase();
+            }
+        }
+
+        private void GrantReward()
+        {
+            LogicOperationResult result = _rewardSystem.Grant(_system.Model.Reward);
+            if (!result.IsSuccess)
+            {
+                _logger.Error($"The round's reward was not given: {result.ErrorMessage}");
             }
         }
 
