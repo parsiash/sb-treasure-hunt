@@ -6,8 +6,8 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 
 ## Architecture rules
 
-- **Pure logic, Unity at the edges.** Rules and state live in `Game.Logic` (`noEngineReferences: true`): synchronous, deterministic, no async, no logging, no clock. Time and config are passed in as values.
-- **One-way dependencies.** `Game` → `Game.Logic`, never back. Features never depend on each other in a cycle, `Core` references no feature, and nothing references `App`.
+- **Pure logic, Unity at the edges.** Rules and state live in the logic assemblies, `Game.<Feature>.Logic` (`noEngineReferences: true`): synchronous, deterministic, no async, no logging, no clock. Time and config are passed in as values.
+- **One-way dependencies.** `Game` → the logic assemblies, never back. Features depend `TreasureHunt` → `Rewards` → `Economy`, never in a cycle: the compiler enforces it for logic, and it is a convention in `Game`. A logic assembly references only the features it needs, `Core` references no feature, and nothing references `App`.
 - **One owner per state.** Models are plain data, and only their System changes them.
 - **Controllers coordinate, views present.** Controllers own input handling and async flows. Views show data and raise events, and contain no rules.
 - **Manual constructor injection.** `App` is the only composition root. No singletons, service locators or `FindObjectOfType`.
@@ -16,7 +16,7 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 ## Conventions
 
 - **Folders are grouped by feature** under `Assets/Game/<Feature>/`, with matching namespaces. Each feature keeps its own code, tests, configs and prefabs together:
-  - `Logic/`: pure C#, compiled into `Game.Logic`
+  - `Logic/`: pure C#, with its own assembly, `Game.<Feature>.Logic`
   - `Scripts/`: Unity-side code (controllers, views, config ScriptableObjects)
   - `Resources/Configs/`: config assets
   - `Prefabs/`: prefabs

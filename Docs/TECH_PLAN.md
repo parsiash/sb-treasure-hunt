@@ -11,7 +11,7 @@ This document covers the high-level shape of the project: principles, modules an
 ## 1. Principles
 
 1. **Clear boundaries, minimal machinery.** Get the boundaries, dependency direction and state ownership right, and build only what this game needs today. Anything else goes to Further Work (§6).
-2. **Pure logic, Unity at the edges.** Game rules and state live in a plain C# assembly with `noEngineReferences: true`. Unity is only used for presentation, config authoring and bootstrapping.
+2. **Pure logic, Unity at the edges.** Game rules and state live in plain C# assemblies with `noEngineReferences: true`. Unity is only used for presentation, config authoring and bootstrapping.
 3. **State changes in one place.** Models are plain data. Only their *System* (logic) changes them. Everyone else reads them or asks the owning system to change them.
 4. **Dependencies flow one way and are passed in.** Constructor injection everywhere, with no singletons, static service locators or `FindObjectOfType`. `App` is the only composition root.
 5. **The controller cleans up after itself.** It is `IDisposable`, and disposing it cancels all its async work.
@@ -34,7 +34,7 @@ Controllers are where the client's actual behavior lives. Views know nothing abo
 
 ### 2.2 Modules & Dependencies
 
-There are three assemblies: `Game.Logic` (no engine references), `Game` (the Unity side) and `Tests.EditMode`. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
+Each feature's logic has its own assembly without engine references, `Game.<Feature>.Logic`. `Game` holds the whole Unity side, and `Tests.EditMode` the tests. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
 
 ```mermaid
 graph TD
@@ -45,7 +45,7 @@ graph TD
         EC[Economy<br/>wallet HUD · catalog asset]
     end
 
-    subgraph Game.Logic
+    subgraph Logic[Logic: one assembly per feature]
         THL[TreasureHunt<br/>round rules · config]
         RWL[Rewards<br/>reward types · reward table · granting]
         ECL[Economy<br/>wallet · resource catalog]
@@ -59,8 +59,8 @@ graph TD
 ```
 
 Rules:
-- `Game.Logic` never references `Game`. The compiler enforces this.
-- Features depend one way: `TreasureHunt` → `Rewards` → `Economy`. The minigame gives rewards without knowing about the wallet. `Core` references no feature, and nothing references `App`. This holds at namespace level, by convention.
+- The logic assemblies never reference `Game`. The compiler enforces this.
+- Features depend one way: `TreasureHunt` → `Rewards` → `Economy`. The minigame gives rewards without knowing about the wallet. `Core` references no feature, and nothing references `App`. For logic, the compiler enforces this too, since each assembly references only the features it needs. It also keeps `internal` setters inside their feature, so only `Economy` can change the wallet. Inside `Game` it holds by convention: the Unity side is thin, so splitting it isn't worth it yet.
 
 ### 2.3 Core Services
 
@@ -70,12 +70,12 @@ Rules:
 | `ILogger` | Debug, info, warning and error messages, through extensions such as `logger.Error(...)` | `UnityLogger`, a thin wrapper over `Debug.Log`. Nothing else calls `Debug.Log` directly |
 | `ITime` | Current UTC time for controllers, as a `DateTime` | `SystemTime`, which reads the device clock (`DateTime.UtcNow`). Nothing else reads it directly, so another source, such as server time, only needs a new implementation |
 
-- **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in `Game.Logic`. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
+- **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in the logic assemblies. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
 - **Each feature owns its config assets.** They sit in the feature's own `Resources/Configs/` folder, each named after its config class. No central object references them, and the service knows no feature types: the config ScriptableObjects only share a small base type in `Core`, `ConfigAsset<T>`, which creates the plain class.
 - **Config class names must be unique across features,** because Unity merges all `Resources` folders into one path space. A missing or misnamed file counts as a failed load (§2.7).
 - **A failed load throws.** `LoadAsync` never returns null: it throws a `ConfigLoadException` that names the config, its path and the reason. Only `App` catches it. Cancelling is not a failure, and stays silent.
 - **Server-driven config later** means a second `IConfigService` implementation that returns the same plain classes. Nothing else changes.
-- **The logic can't use these services.** They live in the `Game` assembly, which `Game.Logic` doesn't reference. The logic takes config and `now` as values and returns explicit results. Controllers and `App` do the logging.
+- **The logic can't use these services.** They live in the `Game` assembly, which the logic assemblies don't reference. The logic takes config and `now` as values and returns explicit results. Controllers and `App` do the logging.
 
 ### 2.4 Economy and Rewards
 
@@ -149,23 +149,25 @@ Everything except the scene lives under `Assets/Game/`, grouped by feature. Each
 Assets/
 ├── Scenes/                      the only scene (Main.unity)
 └── Game/                        Game.asmdef: all Unity-side code below
-    ├── App/                     composition root (App.cs) and load screen
+    ├── App/
+    │   ├── Scripts/             composition root (App.cs), load screen and its error popup
+    │   └── Prefabs/             load screen prefab
     ├── Core/
-    │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
+    │   ├── Logic/               Game.Core.Logic.asmdef: IRandom
     │   ├── Scripts/             config service, config asset base type, ILogger, ITime
     │   └── Tests/               Tests.EditMode.asmdef
     ├── TreasureHunt/
-    │   ├── Logic/               → Game.Logic: round state, system, config
+    │   ├── Logic/               Game.TreasureHunt.Logic.asmdef: round state, system, config
     │   ├── Scripts/             controller, views, config ScriptableObject
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
     │   ├── Sprites/             chest icons, and a plain sprite for the progress bar
     │   └── Tests/               → Tests.EditMode: round rules, and the controller with a fake view and clock
     ├── Rewards/
-    │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
+    │   ├── Logic/               Game.Rewards.Logic.asmdef: reward types, reward table, reward system
     │   └── Tests/               → Tests.EditMode: rolling and granting
     └── Economy/
-        ├── Logic/               → Game.Logic: resource, catalog, wallet
+        ├── Logic/               Game.Economy.Logic.asmdef: resource, catalog, wallet
         ├── Scripts/             wallet HUD, catalog and icons ScriptableObjects
         ├── Resources/Configs/   ResourceCatalog.asset
         ├── Prefabs/             HUD and resource counter prefabs
@@ -173,7 +175,9 @@ Assets/
         └── Tests/               → Tests.EditMode: wallet rules
 ```
 
-- **Only three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
+- **One logic assembly per feature,** in its `Logic/` folder and without engine references.
+- **One test assembly.** `Tests.EditMode.asmdef` sits in `Core/Tests`. The other `Tests/` folders join it through an Assembly Definition Reference (`.asmref`), marked `→` above.
+- **Everything else belongs to `Game`.** It needs its own assembly, because an assembly definition such as `Tests.EditMode` can't reference Unity's default `Assembly-CSharp`.
 - **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
 
 ---

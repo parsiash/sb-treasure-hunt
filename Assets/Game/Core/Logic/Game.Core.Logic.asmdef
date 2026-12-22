@@ -1,6 +1,6 @@
 {
-    "name": "Game.Logic",
-    "rootNamespace": "Game",
+    "name": "Game.Core.Logic",
+    "rootNamespace": "Game.Core",
     "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
