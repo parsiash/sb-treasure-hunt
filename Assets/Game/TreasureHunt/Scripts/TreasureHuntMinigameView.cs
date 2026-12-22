@@ -47,24 +47,14 @@ namespace Game.TreasureHunt
             roundView.ShowAttempts(attemptsLeft, attemptCount);
         }
 
-        public void ShowChestClosed(int chestIndex)
+        public void ShowChestStatus(int chestIndex, ChestViewStatus status)
         {
-            roundView.Chests[chestIndex].ShowClosed();
-        }
-
-        public void ShowChestOpening(int chestIndex)
-        {
-            roundView.Chests[chestIndex].ShowOpening();
+            roundView.Chests[chestIndex].ShowStatus(status);
         }
 
         public void SetChestOpeningProgress(int chestIndex, float progress)
         {
             roundView.Chests[chestIndex].SetOpeningProgress(progress);
-        }
-
-        public void ShowChestOpened(int chestIndex, bool hasReward)
-        {
-            roundView.Chests[chestIndex].ShowOpened(hasReward);
         }
 
         private string GetStatusText(TreasureHuntViewStatus status)

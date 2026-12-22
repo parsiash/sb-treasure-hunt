@@ -63,7 +63,7 @@ namespace Game.TreasureHunt
             ChestView chest = Instantiate(chestPrefab, chestRoot);
             chest.Initialize(index);
             chest.Clicked += OnChestClicked;
-            chest.ShowClosed();
+            chest.ShowStatus(ChestViewStatus.Closed);
             return chest;
         }
 

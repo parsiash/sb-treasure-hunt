@@ -54,13 +54,13 @@ namespace Game.TreasureHunt.Tests
 
             // 2.5s: the first chest's time has passed, the second's hasn't.
             await AdvanceTime(1.5);
-            Assert.That(_view.Chests[0], Is.EqualTo(ChestState.Closed));
-            Assert.That(_view.Chests[1], Is.EqualTo(ChestState.Opening));
+            Assert.That(_view.Chests[0], Is.EqualTo(ChestViewStatus.Closed));
+            Assert.That(_view.Chests[1], Is.EqualTo(ChestViewStatus.Opening));
             Assert.That(_system.Model.AttemptsLeft, Is.EqualTo(Attempts));
 
             await AdvanceTime(0.5);
-            Assert.That(_view.Chests[0], Is.EqualTo(ChestState.Closed));
-            Assert.That(_view.Chests[1], Is.EqualTo(ChestState.Opened));
+            Assert.That(_view.Chests[0], Is.EqualTo(ChestViewStatus.Closed));
+            Assert.That(_system.Model.Chests[1].State, Is.EqualTo(ChestState.Opened));
             Assert.That(_system.Model.AttemptsLeft, Is.EqualTo(Attempts - 1));
         }
 
@@ -73,7 +73,7 @@ namespace Game.TreasureHunt.Tests
             _view.ClickChest(0);
             await AdvanceTime(1);
 
-            Assert.That(_view.Chests[0], Is.EqualTo(ChestState.Opened));
+            Assert.That(_system.Model.Chests[0].State, Is.EqualTo(ChestState.Opened));
         }
 
         /// <summary>The reward is given once, even if the player keeps clicking after the round has ended.</summary>
@@ -83,6 +83,7 @@ namespace Game.TreasureHunt.Tests
             int rewardChest = FindRewardChest();
             _view.ClickChest(rewardChest);
             await AdvanceTime(2);
+            Assert.That(_view.Chests[rewardChest], Is.EqualTo(ChestViewStatus.OpenedWithReward));
 
             _view.ClickChest(rewardChest);
             _view.ClickChest((rewardChest + 1) % _system.Model.Chests.Count);
@@ -99,7 +100,7 @@ namespace Game.TreasureHunt.Tests
             _controller.Dispose();
             await AdvanceTime(2);
 
-            Assert.That(_view.Chests[0], Is.EqualTo(ChestState.Opening));
+            Assert.That(_view.Chests[0], Is.EqualTo(ChestViewStatus.Opening));
         }
 
         /// <summary>Moves the clock, then gives the controller's wait a frame to see the new time.</summary>
@@ -126,15 +127,13 @@ namespace Game.TreasureHunt.Tests
             public event Action StartClicked;
             public event Action<int> ChestClicked;
 
-            public ChestState[] Chests { get; private set; }
+            public ChestViewStatus[] Chests { get; private set; }
 
             public void ClickStart() => StartClicked?.Invoke();
             public void ClickChest(int chestIndex) => ChestClicked?.Invoke(chestIndex);
 
-            public void ShowRound(int chestCount) => Chests = new ChestState[chestCount];
-            public void ShowChestClosed(int chestIndex) => Chests[chestIndex] = ChestState.Closed;
-            public void ShowChestOpening(int chestIndex) => Chests[chestIndex] = ChestState.Opening;
-            public void ShowChestOpened(int chestIndex, bool hasReward) => Chests[chestIndex] = ChestState.Opened;
+            public void ShowRound(int chestCount) => Chests = new ChestViewStatus[chestCount];
+            public void ShowChestStatus(int chestIndex, ChestViewStatus status) => Chests[chestIndex] = status;
 
             public void SetStartVisible(bool isVisible) { }
             public void ShowStatus(TreasureHuntViewStatus status) { }

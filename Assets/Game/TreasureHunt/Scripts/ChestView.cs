@@ -43,15 +43,14 @@ namespace Game.TreasureHunt
             _index = index;
         }
 
-        public void ShowClosed()
+        /// <summary>Changes the chest's look. The progress bar shows only while opening, and starts empty.</summary>
+        public void ShowStatus(ChestViewStatus status)
         {
-            Show(closed);
-        }
+            Look look = GetLook(status);
+            background.color = look.Color;
+            label.text = look.Label;
 
-        /// <summary>Shows the chest as opening, with an empty bar. Call once, then move the bar with <see cref="SetOpeningProgress"/>.</summary>
-        public void ShowOpening()
-        {
-            Show(opening, showProgress: true);
+            progressBar.SetActive(status == ChestViewStatus.Opening);
             SetOpeningProgress(0f);
         }
 
@@ -61,16 +60,16 @@ namespace Game.TreasureHunt
             progressFill.fillAmount = progress;
         }
 
-        public void ShowOpened(bool hasReward)
+        private Look GetLook(ChestViewStatus status)
         {
-            Show(hasReward ? openedWithReward : openedEmpty);
-        }
-
-        private void Show(Look look, bool showProgress = false)
-        {
-            background.color = look.Color;
-            label.text = look.Label;
-            progressBar.SetActive(showProgress);
+            return status switch
+            {
+                ChestViewStatus.Closed => closed,
+                ChestViewStatus.Opening => opening,
+                ChestViewStatus.OpenedEmpty => openedEmpty,
+                ChestViewStatus.OpenedWithReward => openedWithReward,
+                _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+            };
         }
     }
 }

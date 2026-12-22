@@ -79,10 +79,10 @@ namespace Game.TreasureHunt
 
             if (cancelledChestIndex.HasValue)
             {
-                _view.ShowChestClosed(cancelledChestIndex.Value);
+                _view.ShowChestStatus(cancelledChestIndex.Value, ChestViewStatus.Closed);
             }
 
-            _view.ShowChestOpening(chestIndex);
+            _view.ShowChestStatus(chestIndex, ChestViewStatus.Opening);
 
             _openingCancellation = new CancellationTokenSource();
 
@@ -110,7 +110,7 @@ namespace Game.TreasureHunt
             }
 
             _system.CompleteOpening(chestIndex, now);
-            _view.ShowChestOpened(chestIndex, chest.HasReward);
+            _view.ShowChestStatus(chestIndex, chest.HasReward ? ChestViewStatus.OpenedWithReward : ChestViewStatus.OpenedEmpty);
             ShowAttempts();
 
             // This opening ended the round, so the win is seen, and the reward given, only once.

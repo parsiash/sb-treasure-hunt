@@ -20,11 +20,9 @@ namespace Game.TreasureHunt
         void ShowRound(int chestCount);
         void ShowAttempts(int attemptsLeft, int attemptCount);
 
-        void ShowChestClosed(int chestIndex);
-        void ShowChestOpening(int chestIndex);
+        void ShowChestStatus(int chestIndex, ChestViewStatus status);
 
         /// <summary>Moves the progress bar of an opening chest. Progress goes from 0 to 1.</summary>
         void SetChestOpeningProgress(int chestIndex, float progress);
-        void ShowChestOpened(int chestIndex, bool hasReward);
     }
 }
