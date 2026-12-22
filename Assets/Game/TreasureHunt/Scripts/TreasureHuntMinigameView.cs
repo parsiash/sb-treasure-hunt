@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Game.TreasureHunt
 {
     /// <summary>The minigame screen: Start button, status and the current round. Contains no rules.</summary>
-    public sealed class TreasureHuntMinigameView : MonoBehaviour
+    public sealed class TreasureHuntMinigameView : MonoBehaviour, ITreasureHuntView
     {
         [SerializeField] private Button startButton;
         [SerializeField] private TMP_Text statusText;
@@ -19,12 +19,12 @@ namespace Game.TreasureHunt
         [SerializeField] private string lostStatus;
 
         public event Action StartClicked;
-
-        public RoundView Round => roundView;
+        public event Action<int> ChestClicked;
 
         private void Awake()
         {
             startButton.onClick.AddListener(() => StartClicked?.Invoke());
+            roundView.ChestClicked += chestIndex => ChestClicked?.Invoke(chestIndex);
         }
 
         public void SetStartVisible(bool isVisible)
@@ -32,24 +32,41 @@ namespace Game.TreasureHunt
             startButton.gameObject.SetActive(isVisible);
         }
 
-        public void ShowReady()
+        public void ShowStatus(TreasureHuntViewStatus status)
         {
-            statusText.text = readyStatus;
+            statusText.text = GetStatusText(status);
         }
 
-        public void ShowPlaying()
+        public void ShowRound(int chestCount)
         {
-            statusText.text = playingStatus;
+            roundView.ShowRound(chestCount);
         }
 
-        public void ShowWon()
+        public void ShowAttempts(int attemptsLeft, int attemptCount)
         {
-            statusText.text = wonStatus;
+            roundView.ShowAttempts(attemptsLeft, attemptCount);
         }
 
-        public void ShowLost()
+        public void ShowChestStatus(int chestIndex, ChestViewStatus status)
         {
-            statusText.text = lostStatus;
+            roundView.Chests[chestIndex].ShowStatus(status);
+        }
+
+        public void SetChestOpeningProgress(int chestIndex, float progress)
+        {
+            roundView.Chests[chestIndex].SetOpeningProgress(progress);
+        }
+
+        private string GetStatusText(TreasureHuntViewStatus status)
+        {
+            return status switch
+            {
+                TreasureHuntViewStatus.Ready => readyStatus,
+                TreasureHuntViewStatus.Playing => playingStatus,
+                TreasureHuntViewStatus.Won => wonStatus,
+                TreasureHuntViewStatus.Lost => lostStatus,
+                _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+            };
         }
     }
 }

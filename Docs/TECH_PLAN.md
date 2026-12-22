@@ -108,9 +108,10 @@ Rules:
 - `Dispose` cancels any pending opening and unsubscribes from view events. The opening is the controller's only async work, so it needs no separate lifetime token.
 
 **View**
-- `TreasureHuntMinigameView`: Start button, status text (ready, round state, win/loss) and the `RoundView`. It starts with Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
+- `ITreasureHuntView`: all the controller knows about the screen. It is one flat interface that addresses chests by index, so the controller doesn't depend on how the screen is built, and its tests need only one fake. What to show is an enum the view owns: `TreasureHuntViewStatus` (Ready, Playing, Won, Lost) for the screen and `ChestViewStatus` (Closed, Opening, OpenedEmpty, OpenedWithReward) for a chest. The controller translates the logic's state into them, so the view uses no logic types.
+- `TreasureHuntMinigameView`: implements it, passing chest calls on to the `RoundView`. It holds the Start button, the status text (ready, round state, win/loss) and the `RoundView`. It starts with Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
 - `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen, and with more the grid scrolls. Each round starts at the top.
-- `ChestView`: `ShowClosed()`, `ShowOpening()`, `SetOpeningProgress(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It is given its index when created and reports it on a click, so the index never depends on its place in a list. It uses no logic types, and its four looks are set on the prefab.
+- `ChestView`: `ShowStatus(status)`, `SetOpeningProgress(progress)` and a `Clicked` event, nothing more. It is given its index when created and reports it on a click, so the index never depends on its place in a list. It uses no logic types, and its look for each status is set on the prefab.
 - Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
 - **Opening progress bar.** An opening chest shows a bar, drawn with a filled `Image`. The view only draws the progress it is given, from 0 to 1. The controller works it out each frame from the same clock as the wait, so the bar can't drift from the real opening time.
 
@@ -157,7 +158,7 @@ Assets/
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
     │   ├── Sprites/             plain sprite for the progress bar
-    │   └── Tests/               → Tests.EditMode: round rules
+    │   └── Tests/               → Tests.EditMode: round rules, and the controller with a fake view and clock
     ├── Rewards/
     │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
     │   └── Tests/               → Tests.EditMode: rolling and granting
@@ -169,7 +170,7 @@ Assets/
         └── Tests/               → Tests.EditMode: wallet rules
 ```
 
-- **Still three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
+- **Only three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
 - **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
 
 ---
@@ -179,7 +180,7 @@ Assets/
 A playable round comes right after the logic, so UI problems show up early. Each step builds on the previous one and leaves the project compiling.
 
 1. **Setup**
-   Unity project (6000.7.1f1), UniTask (through UPM, pinned to a release tag), the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
+   Unity project (6000.7.1f1), UniTask (through UPM, pinned to a release tag), the feature folders and assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
 
 2. **Logic and EditMode tests**
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
@@ -200,7 +201,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
 
 ## 5. Scope Cuts
 
-If time runs out, the one optional piece goes: controller tests.
+The one optional piece, controller tests, is done, but only for the async edge cases: switching chests, ignored clicks, giving the reward once and disposing mid-opening.
 
 **Never cut:**
 - the chest rules and cancellation, with their tests
@@ -220,6 +221,6 @@ If time runs out, the one optional piece goes: controller tests.
 - **DI framework:** VContainer scopes replacing the manual wiring in `App`.
 - **Reward weights:** a weight per reward table entry, for uneven odds.
 - **Non-resource rewards:** items and similar, as new `IReward` types, with reward table entries that can describe them. If `RewardSystem.Grant` grows too big, split it into a granter per type.
-- **More tests:** controller tests (if cut) and PlayMode tests.
+- **More tests:** a PlayMode test for the load flow (failure and Restart).
 - **Presentation:** richer visuals and HUD flows, such as fly-to animations.
 - **Command-based simulation:** turn the logic's operations into commands for replay or server validation.

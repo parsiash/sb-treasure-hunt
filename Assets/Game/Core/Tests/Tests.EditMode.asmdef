@@ -3,6 +3,8 @@
     "rootNamespace": "Game",
     "references": [
         "Game.Logic",
+        "Game",
+        "UniTask",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
