@@ -48,14 +48,14 @@ namespace Game.App
 
             // Configs, which the systems need
             _loadingIndicator.SetActive(true);
-            ResourceCatalog catalog;
-            TreasureHuntConfig config;
+            ResourceCatalog resourceCatalog;
+            TreasureHuntConfig treasureHuntConfig;
             try
             {
-                (catalog, config) = await UniTask.WhenAll(
+                (resourceCatalog, treasureHuntConfig) = await UniTask.WhenAll(
                     configService.LoadAsync<ResourceCatalog>(cancellationToken),
                     configService.LoadAsync<TreasureHuntConfig>(cancellationToken));
-                ValidateConfigs(catalog, config);
+                ValidateConfigs(resourceCatalog, treasureHuntConfig);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -68,19 +68,19 @@ namespace Game.App
             _loadingIndicator.SetActive(false);
 
             // Core systems
-            var walletSystem = new WalletSystem(catalog);
+            var walletSystem = new WalletSystem(resourceCatalog);
             var rewardSystem = new RewardSystem(walletSystem);
-            var treasureHuntSystem = new TreasureHuntSystem(config);
+            var treasureHuntSystem = new TreasureHuntSystem(treasureHuntConfig);
 
             // Wallet HUD
             WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
-            _walletHudController = new WalletHudController(walletSystem, catalog, walletHudView);
+            _walletHudController = new WalletHudController(walletSystem, resourceCatalog, walletHudView);
 
             // Treasure hunt minigame
             TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
             _treasureHuntController = new TreasureHuntController(
                 treasureHuntSystem,
-                config,
+                treasureHuntConfig,
                 rewardSystem,
                 minigameView,
                 time,
@@ -88,9 +88,9 @@ namespace Game.App
         }
 
         /// <summary>Checks the rules that need more than one config. Each config checks its own values when created.</summary>
-        private static void ValidateConfigs(ResourceCatalog catalog, TreasureHuntConfig config)
+        private static void ValidateConfigs(ResourceCatalog resourceCatalog, TreasureHuntConfig treasureHuntConfig)
         {
-            config.RewardTable.EnsureResourcesExist(catalog);
+            treasureHuntConfig.RewardTable.EnsureResourcesExist(resourceCatalog);
         }
 
         private void ShowLoadError()
