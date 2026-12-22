@@ -14,7 +14,7 @@ namespace Game.TreasureHunt
         private readonly TreasureHuntSystem _system;
         private readonly TreasureHuntConfig _config;
         private readonly RewardSystem _rewardSystem;
-        private readonly TreasureHuntMinigameView _view;
+        private readonly ITreasureHuntView _view;
         private readonly ITime _time;
         private readonly ILogger _logger;
 
@@ -24,7 +24,7 @@ namespace Game.TreasureHunt
             TreasureHuntSystem system,
             TreasureHuntConfig config,
             RewardSystem rewardSystem,
-            TreasureHuntMinigameView view,
+            ITreasureHuntView view,
             ITime time,
             ILogger logger)
         {
@@ -36,7 +36,7 @@ namespace Game.TreasureHunt
             _logger = logger;
 
             _view.StartClicked += OnStartClicked;
-            _view.Round.ChestClicked += OnChestClicked;
+            _view.ChestClicked += OnChestClicked;
 
             _view.ShowReady();
             _view.SetStartVisible(true);
@@ -46,7 +46,7 @@ namespace Game.TreasureHunt
         public void Dispose()
         {
             _view.StartClicked -= OnStartClicked;
-            _view.Round.ChestClicked -= OnChestClicked;
+            _view.ChestClicked -= OnChestClicked;
             CancelOpening();
         }
 
@@ -58,7 +58,7 @@ namespace Game.TreasureHunt
                 return;
             }
 
-            _view.Round.ShowRound(_system.Model.Chests.Count);
+            _view.ShowRound(_system.Model.Chests.Count);
             ShowAttempts();
             ShowPhase();
         }
@@ -79,10 +79,10 @@ namespace Game.TreasureHunt
 
             if (cancelledChestIndex.HasValue)
             {
-                _view.Round.Chests[cancelledChestIndex.Value].ShowClosed();
+                _view.ShowChestClosed(cancelledChestIndex.Value);
             }
 
-            _view.Round.Chests[chestIndex].ShowOpening();
+            _view.ShowChestOpening(chestIndex);
 
             _openingCancellation = new CancellationTokenSource();
 
@@ -93,12 +93,11 @@ namespace Game.TreasureHunt
         private async UniTaskVoid CompleteOpeningAsync(int chestIndex, CancellationToken cancellationToken)
         {
             ChestModel chest = _system.Model.Chests[chestIndex];
-            ChestView chestView = _view.Round.Chests[chestIndex];
 
             DateTime now = _time.UtcNow;
             while (now < chest.OpeningEndsAt)
             {
-                chestView.SetOpeningProgress(GetOpeningProgress(chest, now));
+                _view.SetChestOpeningProgress(chestIndex, GetOpeningProgress(chest, now));
 
                 // Cancelling is a normal outcome here, so it ends the wait instead of throwing.
                 bool isCancelled = await UniTask.Yield(cancellationToken).SuppressCancellationThrow();
@@ -111,7 +110,7 @@ namespace Game.TreasureHunt
             }
 
             _system.CompleteOpening(chestIndex, now);
-            chestView.ShowOpened(chest.HasReward);
+            _view.ShowChestOpened(chestIndex, chest.HasReward);
             ShowAttempts();
 
             // This opening ended the round, so the win is seen, and the reward given, only once.
@@ -144,7 +143,7 @@ namespace Game.TreasureHunt
 
         private void ShowAttempts()
         {
-            _view.Round.ShowAttempts(_system.Model.AttemptsLeft, _config.AttemptCount);
+            _view.ShowAttempts(_system.Model.AttemptsLeft, _config.AttemptCount);
         }
 
         private void ShowPhase()

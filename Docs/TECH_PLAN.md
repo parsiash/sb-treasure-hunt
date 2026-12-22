@@ -34,7 +34,7 @@ Controllers are where the client's actual behavior lives. Views know nothing abo
 
 ### 2.2 Modules & Dependencies
 
-There are four assemblies: `Game.Logic` (no engine references), `Game` (the Unity side), `Tests.EditMode` and `Tests.PlayMode`. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
+There are three assemblies: `Game.Logic` (no engine references), `Game` (the Unity side) and `Tests.EditMode`. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
 
 ```mermaid
 graph TD
@@ -108,7 +108,8 @@ Rules:
 - `Dispose` cancels any pending opening and unsubscribes from view events. The opening is the controller's only async work, so it needs no separate lifetime token.
 
 **View**
-- `TreasureHuntMinigameView`: Start button, status text (ready, round state, win/loss) and the `RoundView`. It starts with Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
+- `ITreasureHuntView`: all the controller knows about the screen. It is one flat interface that addresses chests by index, so the controller doesn't depend on how the screen is built, and its tests need only one fake.
+- `TreasureHuntMinigameView`: implements it, passing chest calls on to the `RoundView`. It holds the Start button, the status text (ready, round state, win/loss) and the `RoundView`. It starts with Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
 - `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen, and with more the grid scrolls. Each round starts at the top.
 - `ChestView`: `ShowClosed()`, `ShowOpening()`, `SetOpeningProgress(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It is given its index when created and reports it on a click, so the index never depends on its place in a list. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
@@ -157,8 +158,7 @@ Assets/
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
     │   ├── Sprites/             plain sprite for the progress bar
-    │   ├── Tests/               → Tests.EditMode: round rules
-    │   └── PlayModeTests/       Tests.PlayMode.asmdef: controller, with the real view and a fake clock
+    │   └── Tests/               → Tests.EditMode: round rules, and the controller with a fake view and clock
     ├── Rewards/
     │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
     │   └── Tests/               → Tests.EditMode: rolling and granting
@@ -170,7 +170,7 @@ Assets/
         └── Tests/               → Tests.EditMode: wallet rules
 ```
 
-- **Only four assemblies.** `Game.Logic.asmdef` sits in `Core/Logic`, `Tests.EditMode.asmdef` in `Core/Tests` and `Tests.PlayMode.asmdef` in `TreasureHunt/PlayModeTests`, the only PlayMode tests so far. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and the test folders belongs to `Game`.
+- **Only three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
 - **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
 
 ---

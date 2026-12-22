@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Game.TreasureHunt
 {
     /// <summary>The minigame screen: Start button, status and the current round. Contains no rules.</summary>
-    public sealed class TreasureHuntMinigameView : MonoBehaviour
+    public sealed class TreasureHuntMinigameView : MonoBehaviour, ITreasureHuntView
     {
         [SerializeField] private Button startButton;
         [SerializeField] private TMP_Text statusText;
@@ -19,12 +19,12 @@ namespace Game.TreasureHunt
         [SerializeField] private string lostStatus;
 
         public event Action StartClicked;
-
-        public RoundView Round => roundView;
+        public event Action<int> ChestClicked;
 
         private void Awake()
         {
             startButton.onClick.AddListener(() => StartClicked?.Invoke());
+            roundView.ChestClicked += chestIndex => ChestClicked?.Invoke(chestIndex);
         }
 
         public void SetStartVisible(bool isVisible)
@@ -50,6 +50,36 @@ namespace Game.TreasureHunt
         public void ShowLost()
         {
             statusText.text = lostStatus;
+        }
+
+        public void ShowRound(int chestCount)
+        {
+            roundView.ShowRound(chestCount);
+        }
+
+        public void ShowAttempts(int attemptsLeft, int attemptCount)
+        {
+            roundView.ShowAttempts(attemptsLeft, attemptCount);
+        }
+
+        public void ShowChestClosed(int chestIndex)
+        {
+            roundView.Chests[chestIndex].ShowClosed();
+        }
+
+        public void ShowChestOpening(int chestIndex)
+        {
+            roundView.Chests[chestIndex].ShowOpening();
+        }
+
+        public void SetChestOpeningProgress(int chestIndex, float progress)
+        {
+            roundView.Chests[chestIndex].SetOpeningProgress(progress);
+        }
+
+        public void ShowChestOpened(int chestIndex, bool hasReward)
+        {
+            roundView.Chests[chestIndex].ShowOpened(hasReward);
         }
     }
 }

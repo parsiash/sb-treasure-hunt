@@ -21,8 +21,7 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
   - `Resources/Configs/`: config assets
   - `Prefabs/`: prefabs
   - `Sprites/`: sprites
-  - `Tests/`: EditMode tests, compiled into `Tests.EditMode`
-  - `PlayModeTests/`: PlayMode tests for controllers, compiled into `Tests.PlayMode`. Write them as `async Task`, and move a fake `ITime` instead of waiting
+  - `Tests/`: EditMode tests, compiled into `Tests.EditMode`. Test controllers with a fake view, as `async Task`, and move a fake `ITime` instead of waiting
 - `Core/` holds only what features share, and `App/` the composition root and scene.
 - Naming and code style follow `.editorconfig`. Read it before writing code.
 - Fields set in the Inspector are `[SerializeField] private` and `camelCase`, without the underscore that other private fields have.
