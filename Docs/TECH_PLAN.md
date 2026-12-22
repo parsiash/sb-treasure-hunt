@@ -1,0 +1,210 @@
+# Treasure Hunt Mini-Game: Architecture & Implementation Plan
+
+Unity 6 · UniTask · manual constructor injection
+
+> **Status: initial plan, expected to evolve.** It sets the principles, architecture and order of work that guide the implementation. It is not a fixed spec: details can change as we build. When a change affects the architecture or the plan, update this document in the same change.
+
+This document covers the high-level shape of the project: principles, modules and how they depend on each other, plus the order of work. Class names and details are indicative and will change during implementation.
+
+---
+
+## 1. Principles
+
+1. **Clear boundaries, minimal machinery.** Get the boundaries, dependency direction and state ownership right, and build only what this game needs today. Anything else goes to Further Work (§6).
+2. **Pure logic, Unity at the edges.** Game rules and state live in a plain C# assembly with `noEngineReferences: true`. Unity is only used for presentation, config authoring and bootstrapping.
+3. **State changes in one place.** Models are plain data. Only their *System* (logic) changes them. Everyone else reads them or asks the owning system to change them.
+4. **Dependencies flow one way and are passed in.** Constructor injection everywhere, with no singletons, static service locators or `FindObjectOfType`. `App` is the only composition root.
+5. **The controller cleans up after itself.** It is `IDisposable`, and disposing it cancels all its async work.
+6. **Explicit async and cancellation.** Every async operation takes a `CancellationToken` tied to the lifetime of its owner. Cancelling is a normal outcome, not an error.
+
+---
+
+## 2. High-Level Architecture
+
+### 2.1 Layers (MVC-ish)
+
+| Layer | Responsibility | Unity? |
+|---|---|---|
+| **Model (State)** | Plain data: wallet amounts, round/chest state | No |
+| **Logic (Systems)** | Deterministic, synchronous rules that change the models and return explicit results | No |
+| **Controller** | Coordinates logic and view: handles input, owns async flows (timers, cancellation), decides what the view shows | Yes (UniTask) |
+| **View** | Passive presentation (MonoBehaviours): shows data, raises input events, contains no rules | Yes |
+
+Controllers are where the client's actual behavior lives. Views know nothing about logic. Logic knows nothing about Unity or async, and never reads the time itself: the current time is passed in as a value.
+
+### 2.2 Modules & Dependencies
+
+There are three assemblies: `Game.Logic` (no engine references), `Game` (the Unity side) and `Tests.EditMode`. Code is grouped by feature: `TreasureHunt` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
+
+```mermaid
+graph TD
+    App[App<br/>composition root]
+
+    subgraph Game
+        TH[TreasureHunt<br/>controller · views · config asset]
+        EC[Economy<br/>wallet HUD · catalog asset]
+    end
+
+    subgraph Game.Logic
+        THL[TreasureHunt<br/>round rules · config]
+        ECL[Economy<br/>wallet · resource catalog]
+    end
+
+    App --> TH & EC
+    TH --> THL & ECL
+    EC --> ECL
+    THL --> ECL
+```
+
+Rules:
+- `Game.Logic` never references `Game`. The compiler enforces this.
+- `Economy` never references `TreasureHunt`, `Core` references no feature, and nothing references `App`. This holds at namespace level, by convention.
+
+### 2.3 Core Services
+
+| Service | Purpose | Implementation |
+|---|---|---|
+| `IConfigService` | Loads a config by type: `UniTask<T> LoadAsync<T>(CancellationToken)` | `ResourcesConfigService`, which loads `Configs/{typeof(T).Name}` from Unity's `Resources` folders |
+| `ILogger` | Info, warning and error messages | `UnityLogger`, a thin wrapper over `Debug.Log` |
+| `ITime` (optional) | Current time for the controller, in `double` seconds | `Time.realtimeSinceStartupAsDouble`. Only added if controller tests are written; otherwise the controller reads that clock directly |
+
+- **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in `Game.Logic`. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
+- **Each feature owns its config assets.** They sit in the feature's own `Resources/Configs/` folder, each named after its config class. No central object references them, and the service knows no feature types: the config ScriptableObjects only share a small base type in `Core`.
+- **Config class names must be unique across features,** because Unity merges all `Resources` folders into one path space. A missing or misnamed file counts as a failed load (§2.7).
+- **Server-driven config later** means a second `IConfigService` implementation that returns the same plain classes. Nothing else changes.
+- **The logic can't use these services.** They live in the `Game` assembly, which `Game.Logic` doesn't reference. The logic takes config and `now` as values and returns explicit results. Controllers and `App` do the logging.
+
+### 2.4 Economy
+
+- **Resource catalog:** the list of resources in the game, each with an id and a display name. For now: Coins and Gems. The wallet and the HUD both read it.
+- **Wallet:** `WalletModel` is a `Dictionary<string, long>` of resource id → amount. It starts with every catalog entry at 0, so the HUD shows both counters before any reward. `WalletSystem` is the only thing that changes it, and raises `Changed` when it does.
+- **Reward table:** part of `TreasureHuntConfig`. Each entry has a resource id and a min and max amount. A roll picks an entry with equal probability, then an amount in its range, and produces a `Resource` (id + amount).
+- **Wallet HUD:** `WalletHudController` builds one counter per catalog entry and updates them on `Changed`.
+
+**To add a new reward type:** add one entry to the catalog and one to the reward table. No code changes.
+
+### 2.5 Treasure Hunt Minigame
+
+**Logic (pure, deterministic, sync)**
+- State: the round phase (Idle / Playing / Won / Lost), chest states (Closed / Opening / Opened-empty / Opened-win), `OpeningStartedAt` (`double` seconds) for the chest being opened, attempts left, which chest wins, the round's reward and the round seed.
+- System operations: `StartRound`, `BeginOpening(chest, now)`, `CompleteOpening(now)`, with `now` in `double` seconds. Each one validates its preconditions and returns an explicit result. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
+- **The logic owns cancellation.** If another chest is opening, `BeginOpening` returns it to Closed itself, uses no attempt, and reports it in the result. The brief's most important rule is therefore covered by logic tests.
+- **The logic owns the opening duration.** `CompleteOpening(now)` refuses to complete before `OpeningStartedAt + T`. The rule holds no matter who calls it or when, and it can be tested with plain timestamps.
+- At round start, an `IRandom` seeded per round picks the winning chest and rolls the reward, so rounds are reproducible and tests are deterministic.
+
+**Controller (async coordination)**
+- Turns view input into logic calls and logic results into view updates.
+- Only schedules the completion call, using a per-opening `CancellationTokenSource` linked to the controller's lifetime token. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
+- **One clock for everything.** Both `now` and the wait use Unity's realtime clock (`Time.realtimeSinceStartupAsDouble`). The wait checks that clock each frame with `UniTask.WaitUntil` until `OpeningStartedAt + T`, then calls `CompleteOpening(now)`. `UniTask.Delay` is not used, since it runs on its own timer.
+- On a win it calls `WalletSystem.Add(reward)` once.
+- `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
+
+**View**
+- `TreasureHuntMinigameView`: Start button, status text (round state, win/loss, invalid config), attempts counter and a round root.
+- `RoundView`: filled with `ChestView`s each round. Chest views show their state and raise a click event, nothing more.
+- **No progress bar, by choice.** Opening is shown as a clearly distinct chest state. The wait already runs per frame, so a fill bar would be a small addition later.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Opening: BeginOpening
+    Opening --> Closed: BeginOpening on another chest (no attempt used)
+    Opening --> OpenedEmpty: CompleteOpening(now ≥ start + T), not the winner (attempt used)
+    Opening --> OpenedWin: CompleteOpening(now ≥ start + T), winner → reward added, round Won
+    OpenedEmpty --> [*]
+    OpenedWin --> [*]
+```
+
+### 2.6 Composition
+
+- `App` (a MonoBehaviour in the only scene) is the single entry point. It wires everything by hand in `Awake`/`Start` and disposes the controllers in `OnDestroy`.
+- **Startup order:** `App` creates the minigame view first, with Start disabled, then loads both configs in a single async step, and builds the wallet, HUD and controllers only if both are valid; otherwise it shows "Invalid config" in that view and builds nothing else.
+- Pure C# objects receive their dependencies through constructors. MonoBehaviour views receive nothing. Controllers are given their views.
+
+### 2.7 Edge-Case Policy
+
+- **Rewards persist across rounds within a session.** This is how I read the brief's "persist across rounds". Nothing is saved to disk, and the README says so.
+- **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
+- **Config validation:** `[Min]`/`[Range]` attributes on the ScriptableObject cover the numbers. One startup check covers the reward table: it is not empty, every entry has min ≤ max, and every resource id exists in the catalog. M ≥ N is valid and simply means a guaranteed win.
+- **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays disabled, and the details go to `ILogger`. There is no separate error panel.
+
+---
+
+## 3. Folder & Assembly Layout
+
+Everything lives under `Assets/Game/`, grouped by feature. Each feature keeps its code, configs and prefabs together.
+
+```
+Assets/
+└── Game/                        Game.asmdef: all Unity-side code below
+    ├── App/                     composition root (App.cs) and the only scene (Main.unity)
+    ├── Core/
+    │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
+    │   └── Scripts/             config service, config asset base type, ILogger, ITime
+    ├── TreasureHunt/
+    │   ├── Logic/               → Game.Logic: round state, system, config, reward table
+    │   ├── Scripts/             controller, views, config ScriptableObject
+    │   ├── Resources/Configs/   TreasureHuntConfig.asset
+    │   └── Prefabs/             minigame, round and chest prefabs
+    ├── Economy/
+    │   ├── Logic/               → Game.Logic: resource, catalog, wallet
+    │   ├── Scripts/             wallet HUD, catalog ScriptableObject
+    │   ├── Resources/Configs/   ResourceCatalog.asset
+    │   └── Prefabs/             HUD and resource counter prefabs
+    └── Tests/                   Tests.EditMode.asmdef: logic tests
+```
+
+- **Still three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic`. The other `Logic/` folders join the same assembly through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
+- **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
+
+---
+
+## 4. Implementation Plan
+
+A playable round comes right after the logic, so UI problems show up early. Each step builds on the previous one and leaves the project compiling.
+
+1. **Setup**
+   Unity project (6000.7.1f1), UniTask, the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
+
+2. **Logic and EditMode tests**
+   Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
+
+3. **Controller and views: first playable**
+   Views, controller with linked cancellation tokens, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". All chest and round states are on screen and clearly distinguishable.
+
+4. **Catalog, reward table, wallet and HUD**
+   The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. After this step, all the gameplay the brief asks for is done.
+
+5. **Edge-case pass by hand**
+   Rapid clicks, switching chests mid-opening, clicking an opened chest mid-opening, leaving play mode mid-opening, M ≥ N, T = 0, a missing config file, and a broken reward table (empty, min above max, unknown resource id).
+
+6. **README**
+   Architecture overview, decisions and trade-offs (including the reading of "persist"), build and run instructions, AI usage, and further work.
+
+---
+
+## 5. Scope Cuts
+
+If time runs out, the one optional piece goes: controller tests, and `ITime` with them.
+
+**Never cut:**
+- the chest rules and cancellation, with their tests
+- config-driven N/M/T
+- reward types defined in config
+- every game state on screen
+- the README
+
+---
+
+## 6. Further Work
+
+- **Persistence:** save the wallet to disk (`ISerializer`/`IStorage`), with idempotent grants.
+- **Remote config:** a second `IConfigService` that fetches from a server.
+- **Asset loading:** Addressables behind an asset service.
+- **Lifetimes:** a loader and scope for loading and unloading the minigame at runtime.
+- **DI framework:** VContainer scopes replacing the manual wiring in `App`.
+- **Reward weights:** a weight per reward table entry, for uneven odds.
+- **Non-resource rewards:** items and similar, through `IReward` plus a granter per type.
+- **More tests:** controller tests (if cut) and PlayMode tests.
+- **Presentation:** richer visuals and HUD flows, such as an opening progress bar and fly-to animations.
+- **Command-based simulation:** turn the logic's operations into commands for replay or server validation.
