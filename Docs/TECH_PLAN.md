@@ -95,11 +95,11 @@ Rules:
 - At round start, an `IRandom` seeded per round picks the winning chest and rolls the reward, so rounds are reproducible and tests are deterministic.
 
 **Controller (async coordination)**
-- Turns view input into logic calls and logic results into view updates.
-- Only schedules the completion call, using a per-opening `CancellationTokenSource` linked to the controller's lifetime token. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
-- **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `DateTime.UtcNow`. The wait checks that clock each frame with `UniTask.WaitUntil` until the chest's `OpeningEndsAt`, then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
+- Turns view input into logic calls, and refreshes the view from the model after each one.
+- Only schedules the completion call, using one `CancellationTokenSource` per opening. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
+- **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `DateTime.UtcNow`. The wait checks that clock each frame (`UniTask.Yield`), moving the progress bar, until the chest's `OpeningEndsAt`. It then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
 - On a win it calls `WalletSystem.Add(reward)` once.
-- `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
+- `Dispose` cancels any pending opening and unsubscribes from view events. The opening is the controller's only async work, so it needs no separate lifetime token.
 
 **View**
 - `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config) and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
@@ -175,7 +175,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
 
 3. **Controller and views: first playable**
-   Views, controller with linked cancellation tokens, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". All chest and round states are on screen and clearly distinguishable.
+   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
    The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. After this step, all the gameplay the brief asks for is done.

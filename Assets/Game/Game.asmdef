@@ -2,6 +2,7 @@
     "name": "Game",
     "rootNamespace": "Game",
     "references": [
+        "Game.Logic",
         "UnityEngine.UI",
         "Unity.TextMeshPro",
         "UniTask"
