@@ -55,7 +55,7 @@ namespace Game.App
                 (catalog, config) = await UniTask.WhenAll(
                     configService.LoadAsync<ResourceCatalog>(cancellationToken),
                     configService.LoadAsync<TreasureHuntConfig>(cancellationToken));
-                config.RewardTable.EnsureResourcesExist(catalog);
+                ValidateConfigs(catalog, config);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -85,6 +85,12 @@ namespace Game.App
                 minigameView,
                 time,
                 logger);
+        }
+
+        /// <summary>Checks the rules that need more than one config. Each config checks its own values when created.</summary>
+        private static void ValidateConfigs(ResourceCatalog catalog, TreasureHuntConfig config)
+        {
+            config.RewardTable.EnsureResourcesExist(catalog);
         }
 
         private void ShowLoadError()
