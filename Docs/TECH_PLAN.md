@@ -104,9 +104,9 @@ Rules:
 **View**
 - `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config) and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
 - `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen.
-- `ChestView`: `ShowClosed()`, `ShowOpening()`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
+- `ChestView`: `ShowClosed()`, `ShowOpening(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
-- **No progress bar, by choice.** Opening is shown as a clearly distinct chest state. The wait already runs per frame, so a fill bar would be a small addition later.
+- **Opening progress bar.** An opening chest shows a bar, drawn with a filled `Image`. The view only draws the progress it is given, from 0 to 1. The controller works it out each frame from the same clock as the wait, so the bar can't drift from the real opening time.
 
 ```mermaid
 stateDiagram-v2
@@ -149,6 +149,7 @@ Assets/
     │   ├── Scripts/             controller, views, config ScriptableObject
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
+    │   ├── Sprites/             plain sprite for the progress bar
     │   └── Tests/               → Tests.EditMode: round rules
     └── Economy/
         ├── Logic/               → Game.Logic: resource, catalog, wallet
@@ -210,5 +211,5 @@ If time runs out, the one optional piece goes: controller tests, and `ITime` wit
 - **Reward weights:** a weight per reward table entry, for uneven odds.
 - **Non-resource rewards:** items and similar, through `IReward` plus a granter per type.
 - **More tests:** controller tests (if cut) and PlayMode tests.
-- **Presentation:** richer visuals and HUD flows, such as an opening progress bar and fly-to animations.
+- **Presentation:** richer visuals and HUD flows, such as fly-to animations.
 - **Command-based simulation:** turn the logic's operations into commands for replay or server validation.

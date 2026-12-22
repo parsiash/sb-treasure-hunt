@@ -20,6 +20,7 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
   - `Scripts/`: Unity-side code (controllers, views, config ScriptableObjects)
   - `Resources/Configs/`: config assets
   - `Prefabs/`: prefabs
+  - `Sprites/`: sprites
   - `Tests/`: EditMode tests, compiled into `Tests.EditMode`
 - `Core/` holds only what features share, and `App/` the composition root and scene.
 - Naming and code style follow `.editorconfig`. Read it before writing code.

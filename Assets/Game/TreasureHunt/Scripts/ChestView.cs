@@ -18,6 +18,8 @@ namespace Game.TreasureHunt
         [SerializeField] private Button _button;
         [SerializeField] private Image _background;
         [SerializeField] private TMP_Text _label;
+        [SerializeField] private GameObject _progressBar;
+        [SerializeField] private Image _progressFill;
 
         [Header("Looks")]
         [SerializeField] private Look _closed;
@@ -38,9 +40,11 @@ namespace Game.TreasureHunt
             Show(_closed);
         }
 
-        public void ShowOpening()
+        /// <summary>Shows the chest as opening. Call again with a new progress, from 0 to 1, to move the bar.</summary>
+        public void ShowOpening(float progress)
         {
-            Show(_opening);
+            Show(_opening, showProgress: true);
+            _progressFill.fillAmount = progress;
         }
 
         public void ShowOpened(bool hasReward)
@@ -48,10 +52,11 @@ namespace Game.TreasureHunt
             Show(hasReward ? _openedWithReward : _openedEmpty);
         }
 
-        private void Show(Look look)
+        private void Show(Look look, bool showProgress = false)
         {
             _background.color = look.Color;
             _label.text = look.Label;
+            _progressBar.SetActive(showProgress);
         }
     }
 }
