@@ -15,5 +15,15 @@ namespace Game.App
         {
             _restartButton.onClick.AddListener(() => RestartClicked?.Invoke());
         }
+
+        public void Show()
+        {
+            gameObject.SetActive(true);
+        }
+
+        public void Hide()
+        {
+            gameObject.SetActive(false);
+        }
     }
 }

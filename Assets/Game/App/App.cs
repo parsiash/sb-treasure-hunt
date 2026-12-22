@@ -14,7 +14,6 @@ namespace Game.App
     {
         [SerializeField] private RectTransform _uiRoot;
         [SerializeField] private LoadScreen _loadScreen;
-        [SerializeField] private LoadErrorPopup _loadErrorPopupPrefab;
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
         [SerializeField] private WalletHudView _walletHudViewPrefab;
 
@@ -23,6 +22,7 @@ namespace Game.App
 
         private void Start()
         {
+            _loadScreen.RestartClicked += Load;
             Load();
         }
 
@@ -47,7 +47,7 @@ namespace Game.App
             var configService = new ResourcesConfigService();
 
             // Configs, which the systems need
-            _loadScreen.Show();
+            _loadScreen.ShowLoading();
             ResourceCatalog resourceCatalog;
             TreasureHuntConfig treasureHuntConfig;
             try
@@ -60,8 +60,7 @@ namespace Game.App
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.Error($"Loading failed: {exception.Message}");
-                _loadScreen.Hide();
-                ShowLoadError();
+                _loadScreen.ShowError();
                 return;
             }
 
@@ -91,16 +90,6 @@ namespace Game.App
         private static void ValidateConfigs(ResourceCatalog resourceCatalog, TreasureHuntConfig treasureHuntConfig)
         {
             treasureHuntConfig.RewardTable.EnsureResourcesExist(resourceCatalog);
-        }
-
-        private void ShowLoadError()
-        {
-            LoadErrorPopup popup = Instantiate(_loadErrorPopupPrefab, _uiRoot);
-            popup.RestartClicked += () =>
-            {
-                Destroy(popup.gameObject);
-                Load();
-            };
         }
     }
 }
