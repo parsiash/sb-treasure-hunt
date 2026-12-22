@@ -12,11 +12,13 @@ namespace Game.TreasureHunt
         private struct Look
         {
             public Color Color;
+            public Sprite Icon;
             public string Label;
         }
 
         [SerializeField] private Button button;
         [SerializeField] private Image background;
+        [SerializeField] private Image iconImage;
         [SerializeField] private TMP_Text label;
         [SerializeField] private GameObject progressBar;
         [SerializeField] private Image progressFill;
@@ -48,6 +50,7 @@ namespace Game.TreasureHunt
         {
             Look look = GetLook(status);
             background.color = look.Color;
+            iconImage.sprite = look.Icon;
             label.text = look.Label;
 
             progressBar.SetActive(status == ChestViewStatus.Opening);
