@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Economy;
 using Game.TreasureHunt;
 using UnityEngine;
 
@@ -10,23 +11,49 @@ namespace Game.App
     {
         [SerializeField] private RectTransform _uiRoot;
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
+        [SerializeField] private WalletHudView _walletHudViewPrefab;
 
         private TreasureHuntController _treasureHuntController;
+        private WalletHudController _walletHudController;
 
         private void Start()
         {
+            ResourceCatalog catalog = CreateResourceCatalog();
             TreasureHuntConfig config = CreateTreasureHuntConfig();
-            TreasureHuntMinigameView view = Instantiate(_minigameViewPrefab, _uiRoot);
+            TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
+
+            // Checked before anything is built, so an invalid config can't start a round.
+            if (!config.RewardTable.IsValid(catalog, out string errorMessage))
+            {
+                Debug.LogError(errorMessage);
+                minigameView.ShowInvalidConfig();
+                return;
+            }
+
+            var wallet = new WalletSystem(catalog);
+            _walletHudController = new WalletHudController(wallet, catalog, Instantiate(_walletHudViewPrefab, _uiRoot));
             _treasureHuntController = new TreasureHuntController(
                 new TreasureHuntSystem(config),
                 config,
-                view,
+                wallet,
+                minigameView,
                 new SystemTime());
         }
 
         private void OnDestroy()
         {
             _treasureHuntController?.Dispose();
+            _walletHudController?.Dispose();
+        }
+
+        // Temporary: will come from a config asset through the config service.
+        private static ResourceCatalog CreateResourceCatalog()
+        {
+            return new ResourceCatalog(new[]
+            {
+                new ResourceDefinition("coins", "Coins"),
+                new ResourceDefinition("gems", "Gems")
+            });
         }
 
         // Temporary: will come from a config asset through the config service.
