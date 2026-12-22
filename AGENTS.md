@@ -16,12 +16,13 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 ## Conventions
 
 - **Folders are grouped by feature** under `Assets/Game/<Feature>/`, with matching namespaces. Each feature keeps its own code, tests, configs and prefabs together:
-  - `Logic/`: pure C#, compiled into `Game.Logic`
-  - `Scripts/`: Unity-side code (controllers, views, config ScriptableObjects)
+  - `Code/`: all code. Controllers, services and config ScriptableObjects sit directly in it, the rest in subfolders:
+    - `Logic/`: pure C#, compiled into `Game.Logic`
+    - `View/`: views, and the interfaces and enums they own
+    - `Tests/`: EditMode tests, compiled into `Tests.EditMode`. Test controllers with a fake view, as `async Task`, and move a fake `ITime` instead of waiting
   - `Resources/Configs/`: config assets
   - `Prefabs/`: prefabs
   - `Sprites/`: sprites
-  - `Tests/`: EditMode tests, compiled into `Tests.EditMode`. Test controllers with a fake view, as `async Task`, and move a fake `ITime` instead of waiting
 - `Core/` holds only what features share, and `App/` the composition root. The scene is `Assets/Scenes/Main.unity`.
 - Naming and code style follow `.editorconfig`. Read it before writing code.
 - Fields set in the Inspector are `[SerializeField] private` and `camelCase`, without the underscore that other private fields have.

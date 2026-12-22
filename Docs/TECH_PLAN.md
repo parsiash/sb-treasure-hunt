@@ -149,31 +149,37 @@ Everything except the scene lives under `Assets/Game/`, grouped by feature. Each
 Assets/
 ├── Scenes/                      the only scene (Main.unity)
 └── Game/                        Game.asmdef: all Unity-side code below
-    ├── App/                     composition root (App.cs) and load screen
+    ├── App/
+    │   ├── Code/                composition root (App.cs)
+    │   │   └── View/            load screen and its error popup
+    │   └── Prefabs/             load screen prefab
     ├── Core/
-    │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
-    │   ├── Scripts/             config service, config asset base type, ILogger, ITime
-    │   └── Tests/               Tests.EditMode.asmdef
+    │   └── Code/                config service, config asset base type, ILogger, ITime
+    │       ├── Logic/           Game.Logic.asmdef (no engine references): IRandom
+    │       └── Tests/           Tests.EditMode.asmdef
     ├── TreasureHunt/
-    │   ├── Logic/               → Game.Logic: round state, system, config
-    │   ├── Scripts/             controller, views, config ScriptableObject
+    │   ├── Code/                controller, config ScriptableObject
+    │   │   ├── Logic/           → Game.Logic: round state, system, config
+    │   │   ├── View/            view interface, minigame, round and chest views
+    │   │   └── Tests/           → Tests.EditMode: round rules, and the controller with a fake view and clock
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
-    │   ├── Sprites/             chest icons, and a plain sprite for the progress bar
-    │   └── Tests/               → Tests.EditMode: round rules, and the controller with a fake view and clock
+    │   └── Sprites/             chest icons, and a plain sprite for the progress bar
     ├── Rewards/
-    │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
-    │   └── Tests/               → Tests.EditMode: rolling and granting
+    │   └── Code/
+    │       ├── Logic/           → Game.Logic: reward types, reward table, reward system
+    │       └── Tests/           → Tests.EditMode: rolling and granting
     └── Economy/
-        ├── Logic/               → Game.Logic: resource, catalog, wallet
-        ├── Scripts/             wallet HUD, catalog and icons ScriptableObjects
+        ├── Code/                wallet HUD controller, catalog and icons ScriptableObjects
+        │   ├── Logic/           → Game.Logic: resource, catalog, wallet
+        │   ├── View/            wallet HUD and resource counter views
+        │   └── Tests/           → Tests.EditMode: wallet rules
         ├── Resources/Configs/   ResourceCatalog.asset
         ├── Prefabs/             HUD and resource counter prefabs
-        ├── Sprites/             resource icons, ResourceIcons.asset
-        └── Tests/               → Tests.EditMode: wallet rules
+        └── Sprites/             resource icons, ResourceIcons.asset
 ```
 
-- **Only three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
+- **Only three assemblies.** `Game.Logic.asmdef` sits in `Core/Code/Logic` and `Tests.EditMode.asmdef` in `Core/Code/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
 - **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
 
 ---
