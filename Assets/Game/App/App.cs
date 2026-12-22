@@ -50,7 +50,8 @@ namespace Game.App
                 await LoadGameAsync(logger, cancellationToken);
                 _loadScreen.Hide();
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            // Checks our own token, so only destroying App ends a load silently. A timeout, for example, is still a failure.
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 // The whole exception, since an unexpected one can't be traced from its message alone.
                 logger.Error($"Loading failed: {exception}");
