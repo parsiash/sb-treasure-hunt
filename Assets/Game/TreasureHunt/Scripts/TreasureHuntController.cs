@@ -16,6 +16,7 @@ namespace Game.TreasureHunt
         private readonly RewardSystem _rewardSystem;
         private readonly TreasureHuntMinigameView _view;
         private readonly ITime _time;
+        private readonly ILogger _logger;
 
         private CancellationTokenSource _openingCancellation;
 
@@ -24,13 +25,15 @@ namespace Game.TreasureHunt
             TreasureHuntConfig config,
             RewardSystem rewardSystem,
             TreasureHuntMinigameView view,
-            ITime time)
+            ITime time,
+            ILogger logger)
         {
             _system = system;
             _config = config;
             _rewardSystem = rewardSystem;
             _view = view;
             _time = time;
+            _logger = logger;
 
             _view.StartClicked += OnStartClicked;
             _view.Round.ChestClicked += OnChestClicked;
@@ -114,12 +117,21 @@ namespace Game.TreasureHunt
             // This opening ended the round, so the win is seen, and the reward given, only once.
             if (_system.Model.Phase == RoundPhase.Won)
             {
-                _rewardSystem.Grant(_system.Model.Reward);
+                GrantReward();
             }
 
             if (_system.Model.Phase != RoundPhase.Playing)
             {
                 ShowPhase();
+            }
+        }
+
+        private void GrantReward()
+        {
+            LogicOperationResult result = _rewardSystem.Grant(_system.Model.Reward);
+            if (!result.IsSuccess)
+            {
+                _logger.Error($"The round's reward was not given: {result.ErrorMessage}");
             }
         }
 

@@ -67,7 +67,7 @@ Rules:
 | Service | Purpose | Implementation |
 |---|---|---|
 | `IConfigService` | Loads a config by type: `UniTask<T> LoadAsync<T>(CancellationToken)` | `ResourcesConfigService`, which loads `Configs/{typeof(T).Name}` from Unity's `Resources` folders |
-| `ILogger` | Info, warning and error messages | `UnityLogger`, a thin wrapper over `Debug.Log` |
+| `ILogger` | Debug, info, warning and error messages, through extensions such as `logger.Error(...)` | `UnityLogger`, a thin wrapper over `Debug.Log`. Nothing else calls `Debug.Log` directly |
 | `ITime` | Current UTC time for controllers, as a `DateTime` | `SystemTime`, which reads the device clock (`DateTime.UtcNow`). Nothing else reads it directly, so another source, such as server time, only needs a new implementation |
 
 - **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in `Game.Logic`. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
@@ -103,7 +103,7 @@ Rules:
 - Turns view input into logic calls, and updates only the parts of the view that each one changed: starting an opening touches the new chest and the one it cancelled, and completing it touches that chest, the attempts and, if the round ended, the status and Start button. There is no full refresh, so views can animate their own state changes without being reset.
 - Only schedules the completion call, using one `CancellationTokenSource` per opening. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
 - **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `ITime`. The wait checks that clock each frame (`UniTask.Yield`), moving the progress bar, until the chest's `OpeningEndsAt`. It then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
-- On a win it calls `RewardSystem.Grant(reward)` once.
+- On a win it calls `RewardSystem.Grant(reward)` once, and logs an error if that fails.
 - `Dispose` cancels any pending opening and unsubscribes from view events. The opening is the controller's only async work, so it needs no separate lifetime token.
 
 **View**
@@ -186,7 +186,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". Until the config asset and service exist, `App` creates the config in code. All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
-   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. Until the config service from step 3 exists, `App` creates the catalog and reward table in code too, and logs a failed check with `Debug.LogError`. After this step, all the gameplay the brief asks for is done.
+   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. Until the config service from step 3 exists, `App` creates the catalog and reward table in code too. After this step, all the gameplay the brief asks for is done.
 
 5. **Edge-case pass by hand**
    Rapid clicks, switching chests mid-opening, clicking an opened chest mid-opening, leaving play mode mid-opening, M ≥ N, T = 0, a missing config file, and a broken reward table (empty, min above max, unknown resource id).

@@ -19,6 +19,7 @@ namespace Game.App
 
         private void Start()
         {
+            var logger = new UnityLogger();
             ResourceCatalog catalog = CreateResourceCatalog();
             TreasureHuntConfig config = CreateTreasureHuntConfig();
             TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
@@ -26,7 +27,7 @@ namespace Game.App
             // Checked before anything is built, so an invalid config can't start a round.
             if (!config.RewardTable.IsValid(catalog, out string errorMessage))
             {
-                Debug.LogError(errorMessage);
+                logger.Error($"Invalid config: {errorMessage}");
                 minigameView.ShowInvalidConfig();
                 return;
             }
@@ -38,7 +39,8 @@ namespace Game.App
                 config,
                 new RewardSystem(wallet),
                 minigameView,
-                new SystemTime());
+                new SystemTime(),
+                logger);
         }
 
         private void OnDestroy()
