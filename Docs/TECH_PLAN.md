@@ -34,7 +34,7 @@ Controllers are where the client's actual behavior lives. Views know nothing abo
 
 ### 2.2 Modules & Dependencies
 
-There are three assemblies: `Game.Logic` (no engine references), `Game` (the Unity side) and `Tests.EditMode`. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
+There are four assemblies: `Game.Logic` (no engine references), `Game` (the Unity side), `Tests.EditMode` and `Tests.PlayMode`. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
 
 ```mermaid
 graph TD
@@ -157,7 +157,8 @@ Assets/
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
     │   ├── Sprites/             plain sprite for the progress bar
-    │   └── Tests/               → Tests.EditMode: round rules
+    │   ├── Tests/               → Tests.EditMode: round rules
+    │   └── PlayModeTests/       Tests.PlayMode.asmdef: controller, with the real view and a fake clock
     ├── Rewards/
     │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
     │   └── Tests/               → Tests.EditMode: rolling and granting
@@ -169,7 +170,7 @@ Assets/
         └── Tests/               → Tests.EditMode: wallet rules
 ```
 
-- **Still three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
+- **Only four assemblies.** `Game.Logic.asmdef` sits in `Core/Logic`, `Tests.EditMode.asmdef` in `Core/Tests` and `Tests.PlayMode.asmdef` in `TreasureHunt/PlayModeTests`, the only PlayMode tests so far. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and the test folders belongs to `Game`.
 - **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
 
 ---
@@ -179,7 +180,7 @@ Assets/
 A playable round comes right after the logic, so UI problems show up early. Each step builds on the previous one and leaves the project compiling.
 
 1. **Setup**
-   Unity project (6000.7.1f1), UniTask (through UPM, pinned to a release tag), the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
+   Unity project (6000.7.1f1), UniTask (through UPM, pinned to a release tag), the feature folders and assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
 
 2. **Logic and EditMode tests**
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
@@ -200,7 +201,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
 
 ## 5. Scope Cuts
 
-If time runs out, the one optional piece goes: controller tests.
+The one optional piece, controller tests, is done, but only for the async edge cases: switching chests, ignored clicks, giving the reward once and disposing mid-opening.
 
 **Never cut:**
 - the chest rules and cancellation, with their tests
@@ -220,6 +221,6 @@ If time runs out, the one optional piece goes: controller tests.
 - **DI framework:** VContainer scopes replacing the manual wiring in `App`.
 - **Reward weights:** a weight per reward table entry, for uneven odds.
 - **Non-resource rewards:** items and similar, as new `IReward` types, with reward table entries that can describe them. If `RewardSystem.Grant` grows too big, split it into a granter per type.
-- **More tests:** controller tests (if cut) and PlayMode tests.
+- **More tests:** a PlayMode test for the load flow (failure and Restart).
 - **Presentation:** richer visuals and HUD flows, such as fly-to animations.
 - **Command-based simulation:** turn the logic's operations into commands for replay or server validation.
