@@ -20,6 +20,7 @@ namespace Game.TreasureHunt.Tests
 
         private TreasureHuntModel Model => _system.Model;
 
+        /// <summary>The same seed always hides the reward in the same chest.</summary>
         [Test]
         public void StartRound_SameSeed_PicksSameRewardChest()
         {
@@ -34,6 +35,7 @@ namespace Game.TreasureHunt.Tests
             }
         }
 
+        /// <summary>Every chest can hold the reward, including the first and last.</summary>
         [Test]
         public void StartRound_DifferentSeeds_CanPickEveryChest()
         {
@@ -46,6 +48,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(rewardChests.Distinct(), Is.EquivalentTo(Enumerable.Range(0, ChestCount)));
         }
 
+        /// <summary>A new round can't replace one that is still being played.</summary>
         [Test]
         public void StartRound_WhilePlaying_IsRejectedAndKeepsRound()
         {
@@ -56,6 +59,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(Model, Is.SameAs(round));
         }
 
+        /// <summary>A new round can start once the previous one is lost.</summary>
         [Test]
         public void StartRound_AfterRoundEnded_Succeeds()
         {
@@ -65,6 +69,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(_system.StartRound(Seed).IsSuccess, Is.True);
         }
 
+        /// <summary>A chest can't open even one tick early, and uses an attempt only once it opens.</summary>
         [Test]
         public void CompleteOpening_BeforeDuration_IsRejected_ThenSucceedsExactlyAtDuration()
         {
@@ -82,6 +87,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(Model.Phase, Is.EqualTo(RoundPhase.Playing));
         }
 
+        /// <summary>Completing the same opening twice uses only one attempt.</summary>
         [Test]
         public void CompleteOpening_CalledAgain_UsesNoFurtherAttempt()
         {
@@ -92,6 +98,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(Model.AttemptsLeft, Is.EqualTo(2));
         }
 
+        /// <summary>Switching chests closes the first, uses no attempt and gives the second its full opening time.</summary>
         [Test]
         public void BeginOpening_AnotherChest_CancelsCurrentAndRestartsTimer()
         {
@@ -111,6 +118,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(_system.CompleteOpening(second, Start + Duration + Tick).IsSuccess, Is.False);
         }
 
+        /// <summary>Selecting a chest that is opening or already open doesn't cancel or restart the current opening.</summary>
         [Test]
         public void BeginOpening_OnOpeningOrOpenedChest_DoesNotDisturbCurrentOpening()
         {
@@ -126,6 +134,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(_system.CompleteOpening(opening, At(10) + Duration).IsSuccess, Is.True);
         }
 
+        /// <summary>Finding the reward on the last attempt wins, even though no attempts are left.</summary>
         [Test]
         public void RewardChest_OnLastAttempt_WinsAndUsesAttempt()
         {
@@ -137,6 +146,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(Model.AttemptsLeft, Is.EqualTo(0));
         }
 
+        /// <summary>Using the last attempt on an empty chest loses, and no more chests can be opened.</summary>
         [Test]
         public void EmptyChest_OnLastAttempt_LosesAndBlocksFurtherOpening()
         {
