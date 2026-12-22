@@ -102,10 +102,10 @@ Rules:
 - `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
 
 **View**
-- `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config), attempts counter and the `RoundView`. It starts with "Loading..." and Start disabled; the controller decides when to enable it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
-- `RoundView`: `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a centred grid that wraps. They keep a fixed size, so about 20 fit on screen.
+- `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config), attempts counter ("2 / 3") and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
+- `RoundView`: `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen.
 - `ChestView`: `ShowClosed()`, `ShowOpening()`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
-- Built with uGUI and TextMeshPro, in landscape at a 1920×1080 reference size that scales with the screen. Coloured shapes with text labels stand in for art.
+- Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
 - **No progress bar, by choice.** Opening is shown as a clearly distinct chest state. The wait already runs per frame, so a fill bar would be a small addition later.
 
 ```mermaid
@@ -120,7 +120,7 @@ stateDiagram-v2
 ### 2.6 Composition
 
 - `App` (a MonoBehaviour in the only scene) is the single entry point. It wires everything by hand in `Awake`/`Start` and disposes the controllers in `OnDestroy`.
-- **Startup order:** `App` creates the minigame view first, with Start disabled, then loads both configs in a single async step, and builds the wallet, HUD and controllers only if both are valid; otherwise it shows "Invalid config" in that view and builds nothing else.
+- **Startup order:** `App` creates the minigame view first, with Start hidden, then loads both configs in a single async step, and builds the wallet, HUD and controllers only if both are valid; otherwise it shows "Invalid config" in that view and builds nothing else.
 - Pure C# objects receive their dependencies through constructors. MonoBehaviour views receive nothing. Controllers are given their views.
 
 ### 2.7 Edge-Case Policy
@@ -128,7 +128,7 @@ stateDiagram-v2
 - **Rewards persist across rounds within a session.** This is how I read the brief's "persist across rounds". Nothing is saved to disk, and the README says so.
 - **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
 - **Config validation:** `[Min]`/`[Range]` attributes on the ScriptableObject cover the numbers. One startup check covers the reward table: it is not empty, every entry has min ≤ max, and every resource id exists in the catalog. M ≥ N is valid and simply means a guaranteed win.
-- **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays disabled, and the details go to `ILogger`. There is no separate error panel.
+- **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays hidden, and the details go to `ILogger`. There is no separate error panel.
 
 ---
 

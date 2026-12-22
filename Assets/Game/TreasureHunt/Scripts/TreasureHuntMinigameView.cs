@@ -30,14 +30,14 @@ namespace Game.TreasureHunt
             _startButton.onClick.AddListener(() => StartClicked?.Invoke());
         }
 
-        public void SetStartEnabled(bool isEnabled)
+        public void SetStartVisible(bool isVisible)
         {
-            _startButton.interactable = isEnabled;
+            _startButton.gameObject.SetActive(isVisible);
         }
 
-        public void ShowAttemptsLeft(int attemptsLeft)
+        public void ShowAttempts(int attemptsLeft, int attemptCount)
         {
-            _attemptsText.text = string.Format(_attemptsFormat, attemptsLeft);
+            _attemptsText.text = string.Format(_attemptsFormat, attemptsLeft, attemptCount);
         }
 
         public void ShowReady()
