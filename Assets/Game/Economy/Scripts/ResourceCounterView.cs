@@ -7,7 +7,6 @@ namespace Game.Economy
     public sealed class ResourceCounterView : MonoBehaviour
     {
         [SerializeField] private TMP_Text _text;
-        [SerializeField] private string _format;
 
         private string _displayName;
 
@@ -19,7 +18,7 @@ namespace Game.Economy
 
         public void ShowAmount(long amount)
         {
-            _text.text = string.Format(_format, _displayName, amount);
+            _text.text = $"{_displayName}: {amount}";
         }
     }
 }

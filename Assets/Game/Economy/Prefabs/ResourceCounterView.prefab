@@ -153,4 +153,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Game.Economy.ResourceCounterView
   _text: {fileID: 6805260068200525227}
-  _format: '{0}: {1}'
