@@ -32,24 +32,9 @@ namespace Game.TreasureHunt
             startButton.gameObject.SetActive(isVisible);
         }
 
-        public void ShowReady()
+        public void ShowStatus(TreasureHuntViewStatus status)
         {
-            statusText.text = readyStatus;
-        }
-
-        public void ShowPlaying()
-        {
-            statusText.text = playingStatus;
-        }
-
-        public void ShowWon()
-        {
-            statusText.text = wonStatus;
-        }
-
-        public void ShowLost()
-        {
-            statusText.text = lostStatus;
+            statusText.text = GetStatusText(status);
         }
 
         public void ShowRound(int chestCount)
@@ -80,6 +65,18 @@ namespace Game.TreasureHunt
         public void ShowChestOpened(int chestIndex, bool hasReward)
         {
             roundView.Chests[chestIndex].ShowOpened(hasReward);
+        }
+
+        private string GetStatusText(TreasureHuntViewStatus status)
+        {
+            return status switch
+            {
+                TreasureHuntViewStatus.Ready => readyStatus,
+                TreasureHuntViewStatus.Playing => playingStatus,
+                TreasureHuntViewStatus.Won => wonStatus,
+                TreasureHuntViewStatus.Lost => lostStatus,
+                _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+            };
         }
     }
 }

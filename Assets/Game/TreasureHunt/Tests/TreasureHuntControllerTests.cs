@@ -137,10 +137,7 @@ namespace Game.TreasureHunt.Tests
             public void ShowChestOpened(int chestIndex, bool hasReward) => Chests[chestIndex] = ChestState.Opened;
 
             public void SetStartVisible(bool isVisible) { }
-            public void ShowReady() { }
-            public void ShowPlaying() { }
-            public void ShowWon() { }
-            public void ShowLost() { }
+            public void ShowStatus(TreasureHuntViewStatus status) { }
             public void ShowAttempts(int attemptsLeft, int attemptCount) { }
             public void SetChestOpeningProgress(int chestIndex, float progress) { }
         }

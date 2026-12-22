@@ -14,10 +14,7 @@ namespace Game.TreasureHunt
         event Action<int> ChestClicked;
 
         void SetStartVisible(bool isVisible);
-        void ShowReady();
-        void ShowPlaying();
-        void ShowWon();
-        void ShowLost();
+        void ShowStatus(TreasureHuntViewStatus status);
 
         /// <summary>Replaces any chests from the previous round with new, closed ones.</summary>
         void ShowRound(int chestCount);

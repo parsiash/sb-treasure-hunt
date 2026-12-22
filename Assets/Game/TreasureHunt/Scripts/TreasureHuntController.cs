@@ -38,7 +38,7 @@ namespace Game.TreasureHunt
             _view.StartClicked += OnStartClicked;
             _view.ChestClicked += OnChestClicked;
 
-            _view.ShowReady();
+            _view.ShowStatus(TreasureHuntViewStatus.Ready);
             _view.SetStartVisible(true);
         }
 
@@ -150,19 +150,18 @@ namespace Game.TreasureHunt
         {
             RoundPhase phase = _system.Model.Phase;
             _view.SetStartVisible(phase != RoundPhase.Playing);
+            _view.ShowStatus(GetViewStatus(phase));
+        }
 
-            switch (phase)
+        private static TreasureHuntViewStatus GetViewStatus(RoundPhase phase)
+        {
+            return phase switch
             {
-                case RoundPhase.Playing:
-                    _view.ShowPlaying();
-                    break;
-                case RoundPhase.Won:
-                    _view.ShowWon();
-                    break;
-                case RoundPhase.Lost:
-                    _view.ShowLost();
-                    break;
-            }
+                RoundPhase.Playing => TreasureHuntViewStatus.Playing,
+                RoundPhase.Won => TreasureHuntViewStatus.Won,
+                RoundPhase.Lost => TreasureHuntViewStatus.Lost,
+                _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, null)
+            };
         }
 
         private static float GetOpeningProgress(ChestModel chest, DateTime now)
