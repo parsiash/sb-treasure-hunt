@@ -102,7 +102,7 @@ Rules:
 - `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
 
 **View**
-- `TreasureHuntMinigameView`: Start button, status text (round state, win/loss, invalid config), attempts counter and a round root.
+- `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config), attempts counter and the `RoundView`. It starts with "Loading..." and Start disabled; the controller decides when to enable it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
 - `RoundView`: `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a centred grid that wraps. They keep a fixed size, so about 20 fit on screen.
 - `ChestView`: `ShowClosed()`, `ShowOpening()`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in landscape at a 1920×1080 reference size that scales with the screen. Coloured shapes with text labels stand in for art.
