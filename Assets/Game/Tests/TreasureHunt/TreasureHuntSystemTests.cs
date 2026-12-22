@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core;
 using Game.TreasureHunt;
 using NUnit.Framework;
 
@@ -46,7 +47,7 @@ namespace Game.Tests.TreasureHunt
             StartRound(attempts: 3);
             Open(EmptyChest(0), 0);
 
-            Assert.That(_system.StartRound(Seed + 1), Is.False);
+            Assert.That(_system.StartRound(Seed + 1).IsSuccess, Is.False);
 
             Assert.That(_model.Seed, Is.EqualTo(Seed));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(2));
@@ -59,7 +60,7 @@ namespace Game.Tests.TreasureHunt
             StartRound(attempts: 1);
             Open(EmptyChest(0), 0);
 
-            Assert.That(_system.StartRound(Seed), Is.True);
+            Assert.That(_system.StartRound(Seed).IsSuccess, Is.True);
 
             Assert.That(_model.Phase, Is.EqualTo(RoundPhase.Playing));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(1));
@@ -73,11 +74,11 @@ namespace Game.Tests.TreasureHunt
             int chest = EmptyChest(0);
             _system.BeginOpening(chest, 10);
 
-            Assert.That(_system.CompleteOpening(10 + Duration - 0.01), Is.EqualTo(CompleteOpeningResult.TooEarly));
+            Assert.That(_system.CompleteOpening(10 + Duration - 0.01).IsSuccess, Is.False);
             Assert.That(_model.Chests[chest].State, Is.EqualTo(ChestState.Opening));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(3));
 
-            Assert.That(_system.CompleteOpening(10 + Duration), Is.EqualTo(CompleteOpeningResult.OpenedEmpty));
+            Assert.That(_system.CompleteOpening(10 + Duration).IsSuccess, Is.True);
             Assert.That(_model.Chests[chest].State, Is.EqualTo(ChestState.Opened));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(2));
             Assert.That(_model.Phase, Is.EqualTo(RoundPhase.Playing));
@@ -89,7 +90,7 @@ namespace Game.Tests.TreasureHunt
             StartRound(attempts: 3);
             Open(EmptyChest(0), 0);
 
-            Assert.That(_system.CompleteOpening(100), Is.EqualTo(CompleteOpeningResult.NothingOpening));
+            Assert.That(_system.CompleteOpening(100).IsSuccess, Is.False);
             Assert.That(_model.AttemptsLeft, Is.EqualTo(2));
         }
 
@@ -102,14 +103,13 @@ namespace Game.Tests.TreasureHunt
             _system.BeginOpening(first, 0);
 
             // The first chest's time is already up, but it was never completed, so switching still cancels it.
-            BeginOpeningResult result = _system.BeginOpening(second, Duration);
+            LogicOperationResult result = _system.BeginOpening(second, Duration);
 
-            Assert.That(result.Started, Is.True);
-            Assert.That(result.CancelledChestIndex, Is.EqualTo(first));
+            Assert.That(result.IsSuccess, Is.True);
             Assert.That(_model.Chests[first].State, Is.EqualTo(ChestState.Closed));
             Assert.That(_model.Chests[second].State, Is.EqualTo(ChestState.Opening));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(3));
-            Assert.That(_system.CompleteOpening(Duration + 0.01), Is.EqualTo(CompleteOpeningResult.TooEarly));
+            Assert.That(_system.CompleteOpening(Duration + 0.01).IsSuccess, Is.False);
         }
 
         [Test]
@@ -119,7 +119,7 @@ namespace Game.Tests.TreasureHunt
             _system.BeginOpening(EmptyChest(0), 0);
             _system.BeginOpening(EmptyChest(1), 1);
 
-            Assert.That(Open(EmptyChest(0), 2), Is.EqualTo(CompleteOpeningResult.OpenedEmpty));
+            Assert.That(Open(EmptyChest(0), 2).IsSuccess, Is.True);
             Assert.That(_model.Chests[EmptyChest(1)].State, Is.EqualTo(ChestState.Closed));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(2));
         }
@@ -133,11 +133,11 @@ namespace Game.Tests.TreasureHunt
             Open(opened, 0);
             _system.BeginOpening(opening, 10);
 
-            Assert.That(_system.BeginOpening(opening, 11).Started, Is.False);
-            Assert.That(_system.BeginOpening(opened, 11).Started, Is.False);
+            Assert.That(_system.BeginOpening(opening, 11).IsSuccess, Is.False);
+            Assert.That(_system.BeginOpening(opened, 11).IsSuccess, Is.False);
 
             Assert.That(_model.Chests[opened].State, Is.EqualTo(ChestState.Opened));
-            Assert.That(_system.CompleteOpening(10 + Duration), Is.EqualTo(CompleteOpeningResult.OpenedEmpty));
+            Assert.That(_system.CompleteOpening(10 + Duration).IsSuccess, Is.True);
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace Game.Tests.TreasureHunt
         {
             StartRound(attempts: 1);
 
-            Assert.That(Open(RewardChest(), 0), Is.EqualTo(CompleteOpeningResult.OpenedWin));
+            Assert.That(Open(RewardChest(), 0).IsSuccess, Is.True);
 
             Assert.That(_model.Phase, Is.EqualTo(RoundPhase.Won));
             Assert.That(_model.AttemptsLeft, Is.EqualTo(0));
@@ -161,7 +161,7 @@ namespace Game.Tests.TreasureHunt
             Open(EmptyChest(1), 10);
 
             Assert.That(_model.Phase, Is.EqualTo(RoundPhase.Lost));
-            Assert.That(_system.BeginOpening(RewardChest(), 20).Started, Is.False);
+            Assert.That(_system.BeginOpening(RewardChest(), 20).IsSuccess, Is.False);
             Assert.That(_model.Chests[RewardChest()].State, Is.EqualTo(ChestState.Closed));
         }
 
@@ -172,7 +172,7 @@ namespace Game.Tests.TreasureHunt
             _system.StartRound(seed);
         }
 
-        private CompleteOpeningResult Open(int chestIndex, double startedAt)
+        private LogicOperationResult Open(int chestIndex, double startedAt)
         {
             _system.BeginOpening(chestIndex, startedAt);
             return _system.CompleteOpening(startedAt + Duration);
