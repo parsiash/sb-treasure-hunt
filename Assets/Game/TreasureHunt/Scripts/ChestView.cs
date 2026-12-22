@@ -27,12 +27,20 @@ namespace Game.TreasureHunt
         [SerializeField] private Look _openedEmpty;
         [SerializeField] private Look _openedWithReward;
 
-        /// <summary>Raised with this chest on every click, whatever it is showing.</summary>
-        public event Action<ChestView> Clicked;
+        private int _index;
+
+        /// <summary>Raised with this chest's index on every click, whatever it is showing.</summary>
+        public event Action<int> Clicked;
 
         private void Awake()
         {
-            _button.onClick.AddListener(() => Clicked?.Invoke(this));
+            _button.onClick.AddListener(() => Clicked?.Invoke(_index));
+        }
+
+        /// <summary>Sets which chest of the round this view shows. Call once, right after creating it.</summary>
+        public void Initialize(int index)
+        {
+            _index = index;
         }
 
         public void ShowClosed()

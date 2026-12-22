@@ -29,7 +29,7 @@ namespace Game.TreasureHunt
 
             for (int i = 0; i < chestCount; i++)
             {
-                _chests.Add(CreateChest());
+                _chests.Add(CreateChest(i));
             }
 
             ScrollToTop();
@@ -58,17 +58,18 @@ namespace Game.TreasureHunt
             _chestRoot.anchoredPosition = Vector2.zero;
         }
 
-        private ChestView CreateChest()
+        private ChestView CreateChest(int index)
         {
             ChestView chest = Instantiate(_chestPrefab, _chestRoot);
+            chest.Initialize(index);
             chest.Clicked += OnChestClicked;
             chest.ShowClosed();
             return chest;
         }
 
-        private void OnChestClicked(ChestView chest)
+        private void OnChestClicked(int chestIndex)
         {
-            ChestClicked?.Invoke(_chests.IndexOf(chest));
+            ChestClicked?.Invoke(chestIndex);
         }
     }
 }
