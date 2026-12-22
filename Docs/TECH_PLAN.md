@@ -103,7 +103,7 @@ Rules:
 
 **View**
 - `TreasureHuntMinigameView`: Start button, status text (round state, win/loss, invalid config), attempts counter and a round root.
-- `RoundView`: filled with `ChestView`s each round, in a centred grid that wraps, so any chest count fits.
+- `RoundView`: `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a centred grid that wraps. They keep a fixed size, so about 20 fit on screen.
 - `ChestView`: `ShowClosed()`, `ShowOpening()`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in landscape at a 1920×1080 reference size that scales with the screen. Coloured shapes with text labels stand in for art.
 - **No progress bar, by choice.** Opening is shown as a clearly distinct chest state. The wait already runs per frame, so a fill bar would be a small addition later.
