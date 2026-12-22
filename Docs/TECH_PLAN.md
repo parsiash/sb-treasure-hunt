@@ -66,7 +66,7 @@ Rules:
 |---|---|---|
 | `IConfigService` | Loads a config by type: `UniTask<T> LoadAsync<T>(CancellationToken)` | `ResourcesConfigService`, which loads `Configs/{typeof(T).Name}` from Unity's `Resources` folders |
 | `ILogger` | Info, warning and error messages | `UnityLogger`, a thin wrapper over `Debug.Log` |
-| `ITime` (optional) | Current UTC time for the controller, as a `DateTime` | `DateTime.UtcNow`. Only added if controller tests are written; otherwise the controller reads that clock directly |
+| `ITime` | Current UTC time for controllers, as a `DateTime` | `SystemTime`, which reads the device clock (`DateTime.UtcNow`). Nothing else reads it directly, so another source, such as server time, only needs a new implementation |
 
 - **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in `Game.Logic`. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
 - **Each feature owns its config assets.** They sit in the feature's own `Resources/Configs/` folder, each named after its config class. No central object references them, and the service knows no feature types: the config ScriptableObjects only share a small base type in `Core`.
@@ -86,7 +86,7 @@ Rules:
 ### 2.5 Treasure Hunt Minigame
 
 **Logic (pure, deterministic, sync)**
-- State: the round phase (Playing / Won / Lost), one `ChestModel` per chest, attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`, which is null before the first round.
+- State: the round phase (Playing / Won / Lost), one `ChestModel` per chest, the index of the chest being opened (if any), attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`, which is null before the first round.
 - `ChestModel` holds everything about one chest: its state (Closed / Opening / Opened), whether it has a reward, and its opening's start time (`DateTime`) and duration (`TimeSpan`). It knows nothing about other chests; opening only one at a time is the system's rule.
 - System operations: `StartRound(seed)`, `BeginOpening(chest, now)`, `CompleteOpening(chest, now)`, with `now` as a UTC `DateTime`. Each one validates its preconditions and returns a `LogicOperationResult` (success or failure, with an optional error message). A failure changes nothing, and the outcome of a success is read from the model. Checks that change nothing, such as `CanBeginOpening`, return a plain `bool`. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
 - Every completed opening uses an attempt, including the winning one. The round is lost when the attempts run out without finding the winning chest.
@@ -95,16 +95,18 @@ Rules:
 - At round start, an `IRandom` seeded per round picks the winning chest and rolls the reward, so rounds are reproducible and tests are deterministic.
 
 **Controller (async coordination)**
-- Turns view input into logic calls and logic results into view updates.
-- Only schedules the completion call, using a per-opening `CancellationTokenSource` linked to the controller's lifetime token. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
-- **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `DateTime.UtcNow`. The wait checks that clock each frame with `UniTask.WaitUntil` until the chest's `OpeningEndsAt`, then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
+- Turns view input into logic calls, and updates only the parts of the view that each one changed: starting an opening touches the new chest and the one it cancelled, and completing it touches that chest, the attempts and, if the round ended, the status and Start button. There is no full refresh, so views can animate their own state changes without being reset.
+- Only schedules the completion call, using one `CancellationTokenSource` per opening. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
+- **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `ITime`. The wait checks that clock each frame (`UniTask.Yield`), moving the progress bar, until the chest's `OpeningEndsAt`. It then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
 - On a win it calls `WalletSystem.Add(reward)` once.
-- `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
+- `Dispose` cancels any pending opening and unsubscribes from view events. The opening is the controller's only async work, so it needs no separate lifetime token.
 
 **View**
-- `TreasureHuntMinigameView`: Start button, status text (round state, win/loss, invalid config), attempts counter and a round root.
-- `RoundView`: filled with `ChestView`s each round. Chest views show their state and raise a click event, nothing more.
-- **No progress bar, by choice.** Opening is shown as a clearly distinct chest state. The wait already runs per frame, so a fill bar would be a small addition later.
+- `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config) and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
+- `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen, and with more the grid scrolls. Each round starts at the top.
+- `ChestView`: `ShowClosed()`, `ShowOpening()`, `SetOpeningProgress(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It is given its index when created and reports it on a click, so the index never depends on its place in a list. It uses no logic types, and its four looks are set on the prefab.
+- Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
+- **Opening progress bar.** An opening chest shows a bar, drawn with a filled `Image`. The view only draws the progress it is given, from 0 to 1. The controller works it out each frame from the same clock as the wait, so the bar can't drift from the real opening time.
 
 ```mermaid
 stateDiagram-v2
@@ -118,7 +120,7 @@ stateDiagram-v2
 ### 2.6 Composition
 
 - `App` (a MonoBehaviour in the only scene) is the single entry point. It wires everything by hand in `Awake`/`Start` and disposes the controllers in `OnDestroy`.
-- **Startup order:** `App` creates the minigame view first, with Start disabled, then loads both configs in a single async step, and builds the wallet, HUD and controllers only if both are valid; otherwise it shows "Invalid config" in that view and builds nothing else.
+- **Startup order:** `App` creates the minigame view first, with Start hidden, then loads both configs in a single async step, and builds the wallet, HUD and controllers only if both are valid; otherwise it shows "Invalid config" in that view and builds nothing else.
 - Pure C# objects receive their dependencies through constructors. MonoBehaviour views receive nothing. Controllers are given their views.
 
 ### 2.7 Edge-Case Policy
@@ -126,7 +128,7 @@ stateDiagram-v2
 - **Rewards persist across rounds within a session.** This is how I read the brief's "persist across rounds". Nothing is saved to disk, and the README says so.
 - **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
 - **Config validation:** `[Min]`/`[Range]` attributes on the ScriptableObject cover the numbers. One startup check covers the reward table: it is not empty, every entry has min ≤ max, and every resource id exists in the catalog. M ≥ N is valid and simply means a guaranteed win.
-- **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays disabled, and the details go to `ILogger`. There is no separate error panel.
+- **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays hidden, and the details go to `ILogger`. There is no separate error panel.
 
 ---
 
@@ -147,6 +149,7 @@ Assets/
     │   ├── Scripts/             controller, views, config ScriptableObject
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
+    │   ├── Sprites/             plain sprite for the progress bar
     │   └── Tests/               → Tests.EditMode: round rules
     └── Economy/
         ├── Logic/               → Game.Logic: resource, catalog, wallet
@@ -166,13 +169,13 @@ Assets/
 A playable round comes right after the logic, so UI problems show up early. Each step builds on the previous one and leaves the project compiling.
 
 1. **Setup**
-   Unity project (6000.7.1f1), UniTask, the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
+   Unity project (6000.7.1f1), UniTask (through UPM, pinned to a release tag), the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
 
 2. **Logic and EditMode tests**
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
 
 3. **Controller and views: first playable**
-   Views, controller with linked cancellation tokens, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". All chest and round states are on screen and clearly distinguishable.
+   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". Until the config asset and service exist, `App` creates the config in code. All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
    The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. After this step, all the gameplay the brief asks for is done.
@@ -187,7 +190,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
 
 ## 5. Scope Cuts
 
-If time runs out, the one optional piece goes: controller tests, and `ITime` with them.
+If time runs out, the one optional piece goes: controller tests.
 
 **Never cut:**
 - the chest rules and cancellation, with their tests
@@ -208,5 +211,5 @@ If time runs out, the one optional piece goes: controller tests, and `ITime` wit
 - **Reward weights:** a weight per reward table entry, for uneven odds.
 - **Non-resource rewards:** items and similar, through `IReward` plus a granter per type.
 - **More tests:** controller tests (if cut) and PlayMode tests.
-- **Presentation:** richer visuals and HUD flows, such as an opening progress bar and fly-to animations.
+- **Presentation:** richer visuals and HUD flows, such as fly-to animations.
 - **Command-based simulation:** turn the logic's operations into commands for replay or server validation.

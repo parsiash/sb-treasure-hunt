@@ -20,12 +20,16 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
   - `Scripts/`: Unity-side code (controllers, views, config ScriptableObjects)
   - `Resources/Configs/`: config assets
   - `Prefabs/`: prefabs
+  - `Sprites/`: sprites
   - `Tests/`: EditMode tests, compiled into `Tests.EditMode`
 - `Core/` holds only what features share, and `App/` the composition root and scene.
 - Naming and code style follow `.editorconfig`. Read it before writing code.
 - Serialized fields are `[SerializeField] private`.
 - Keep one `MonoBehaviour` or `ScriptableObject` per file, with the file named after the class.
 - Tunable values and reward types belong in config assets, not in code.
+- **Comments are brief** and make the code easier to understand, without restating it:
+  - Every type has at least a one-line `<summary>`, and so do the important methods of its public API.
+  - Critical or surprising code gets a one-line comment right above it, saying why or how it behaves that way.
 - Commit each asset together with its `.meta` file, and move or rename assets through the Editor so GUIDs survive.
 
 ## Working with Unity

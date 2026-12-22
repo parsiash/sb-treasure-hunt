@@ -18,7 +18,7 @@ namespace Game.TreasureHunt
             _config = config;
         }
 
-        /// <summary>Starts a new round. Fails if one is already being played.</summary>
+        /// <summary>Starts a new round. The same seed and config always give the same round. Fails while one is being played.</summary>
         public LogicOperationResult StartRound(int seed)
         {
             if (Model?.Phase == RoundPhase.Playing)
@@ -47,11 +47,13 @@ namespace Game.TreasureHunt
                 return LogicOperationResult.Fail($"Chest {chestIndex} is not closed, or no round is being played.");
             }
 
-            CancelOpenings();
+            // Cancelled here rather than by the caller, so two chests can never be opening at once.
+            CancelOpening();
 
             ChestModel chest = Model.Chests[chestIndex];
             chest.State = ChestState.Opening;
             chest.OpeningStartedAt = now;
+            Model.OpeningChestIndex = chestIndex;
             return LogicOperationResult.Success();
         }
 
@@ -78,8 +80,10 @@ namespace Game.TreasureHunt
             }
 
             chest.State = ChestState.Opened;
+            Model.OpeningChestIndex = null;
             Model.AttemptsLeft--;
 
+            // Checked before the attempts, so finding the reward on the last attempt still wins.
             if (chest.HasReward)
             {
                 Model.Phase = RoundPhase.Won;
@@ -92,14 +96,12 @@ namespace Game.TreasureHunt
             return LogicOperationResult.Success();
         }
 
-        private void CancelOpenings()
+        private void CancelOpening()
         {
-            foreach (ChestModel chest in Model.Chests)
+            if (Model.OpeningChestIndex is int openingChestIndex)
             {
-                if (chest.State == ChestState.Opening)
-                {
-                    chest.State = ChestState.Closed;
-                }
+                Model.Chests[openingChestIndex].State = ChestState.Closed;
+                Model.OpeningChestIndex = null;
             }
         }
 
