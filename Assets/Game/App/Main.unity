@@ -468,10 +468,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7bf961a29fb904288a34d23eca21bfd8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.App.App
-  _uiRoot: {fileID: 216686357}
-  _loadScreen: {fileID: 508499947842347036}
-  _minigameViewPrefab: {fileID: 7013069678290926280, guid: ae9b1a2f2ec344bdcbf0e7dc50bd041d, type: 3}
-  _walletHudViewPrefab: {fileID: 1424564612990690686, guid: 3ce9ec1438ad7452e937de4b8e201b70, type: 3}
+  uiRoot: {fileID: 216686357}
+  loadScreen: {fileID: 508499947842347036}
+  minigameViewPrefab: {fileID: 7013069678290926280, guid: ae9b1a2f2ec344bdcbf0e7dc50bd041d, type: 3}
+  walletHudViewPrefab: {fileID: 1424564612990690686, guid: 3ce9ec1438ad7452e937de4b8e201b70, type: 3}
 --- !u!4 &1981494190
 Transform:
   m_ObjectHideFlags: 0

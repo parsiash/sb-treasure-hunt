@@ -152,4 +152,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8078170d83f1643c78e74312882e1d87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.Economy.ResourceCounterView
-  _text: {fileID: 6805260068200525227}
+  text: {fileID: 6805260068200525227}

@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 46ef2d20166b4406d985e0773011d5f6, type: 3}
   m_Name: TreasureHuntConfig
   m_EditorClassIdentifier: Game::Game.TreasureHunt.TreasureHuntConfigAsset
-  _chestCount: 9
-  _attemptCount: 3
-  _openingSeconds: 2
-  _rewards:
-  - _resourceId: coins
-    _minAmount: 50
-    _maxAmount: 150
-  - _resourceId: gems
-    _minAmount: 5
-    _maxAmount: 15
+  chestCount: 9
+  attemptCount: 3
+  openingSeconds: 2
+  rewards:
+  - resourceId: coins
+    minAmount: 50
+    maxAmount: 150
+  - resourceId: gems
+    minAmount: 5
+    maxAmount: 15

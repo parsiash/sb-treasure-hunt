@@ -9,11 +9,11 @@ namespace Game.Economy
     [CreateAssetMenu(fileName = nameof(ResourceCatalog), menuName = "Game/Resource Catalog")]
     public sealed class ResourceCatalogAsset : ConfigAsset<ResourceCatalog>
     {
-        [SerializeField] private ResourceFields[] _resources;
+        [SerializeField] private ResourceFields[] resources;
 
         public override ResourceCatalog ToConfig()
         {
-            return new ResourceCatalog(_resources
+            return new ResourceCatalog(resources
                 .Select(resource => new ResourceDefinition(resource.Id, resource.DisplayName))
                 .ToArray());
         }
@@ -22,11 +22,11 @@ namespace Game.Economy
         [Serializable]
         private sealed class ResourceFields
         {
-            [SerializeField] private string _id;
-            [SerializeField] private string _displayName;
+            [SerializeField] private string id;
+            [SerializeField] private string displayName;
 
-            public string Id => _id;
-            public string DisplayName => _displayName;
+            public string Id => id;
+            public string DisplayName => displayName;
         }
     }
 }

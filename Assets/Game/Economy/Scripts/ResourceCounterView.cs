@@ -6,7 +6,7 @@ namespace Game.Economy
     /// <summary>Shows the name and amount of one resource. Contains no rules.</summary>
     public sealed class ResourceCounterView : MonoBehaviour
     {
-        [SerializeField] private TMP_Text _text;
+        [SerializeField] private TMP_Text text;
 
         private string _displayName;
 
@@ -18,7 +18,7 @@ namespace Game.Economy
 
         public void ShowAmount(long amount)
         {
-            _text.text = $"{_displayName}: {amount}";
+            text.text = $"{_displayName}: {amount}";
         }
     }
 }

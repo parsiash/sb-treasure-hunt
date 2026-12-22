@@ -441,11 +441,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b4bfd35a8fedf438f820f66317c7f7c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.TreasureHunt.RoundView
-  _chestPrefab: {fileID: 5080233024067974628, guid: 48d44f29ad89b442985147ce2328a8b0, type: 3}
-  _chestRoot: {fileID: 1948369001286069430}
-  _chestScroll: {fileID: 7385213202982306070}
-  _attemptsText: {fileID: 342902863435609761}
-  _attemptsFormat: 'Remaining Attempts: {0} / {1}'
+  chestPrefab: {fileID: 5080233024067974628, guid: 48d44f29ad89b442985147ce2328a8b0, type: 3}
+  chestRoot: {fileID: 1948369001286069430}
+  chestScroll: {fileID: 7385213202982306070}
+  attemptsText: {fileID: 342902863435609761}
+  attemptsFormat: 'Remaining Attempts: {0} / {1}'
 --- !u!1 &3396448051886051909
 GameObject:
   m_ObjectHideFlags: 0

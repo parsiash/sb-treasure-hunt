@@ -9,11 +9,11 @@ namespace Game.TreasureHunt
     /// <summary>Shows the chests and attempts of one round, and reports which one was clicked. Contains no rules.</summary>
     public sealed class RoundView : MonoBehaviour
     {
-        [SerializeField] private ChestView _chestPrefab;
-        [SerializeField] private RectTransform _chestRoot;
-        [SerializeField] private ScrollRect _chestScroll;
-        [SerializeField] private TMP_Text _attemptsText;
-        [SerializeField] private string _attemptsFormat;
+        [SerializeField] private ChestView chestPrefab;
+        [SerializeField] private RectTransform chestRoot;
+        [SerializeField] private ScrollRect chestScroll;
+        [SerializeField] private TMP_Text attemptsText;
+        [SerializeField] private string attemptsFormat;
 
         private readonly List<ChestView> _chests = new List<ChestView>();
 
@@ -37,7 +37,7 @@ namespace Game.TreasureHunt
 
         public void ShowAttempts(int attemptsLeft, int attemptCount)
         {
-            _attemptsText.text = string.Format(_attemptsFormat, attemptsLeft, attemptCount);
+            attemptsText.text = string.Format(attemptsFormat, attemptsLeft, attemptCount);
         }
 
         private void ClearChests()
@@ -54,13 +54,13 @@ namespace Game.TreasureHunt
 
         private void ScrollToTop()
         {
-            _chestScroll.StopMovement();
-            _chestRoot.anchoredPosition = Vector2.zero;
+            chestScroll.StopMovement();
+            chestRoot.anchoredPosition = Vector2.zero;
         }
 
         private ChestView CreateChest(int index)
         {
-            ChestView chest = Instantiate(_chestPrefab, _chestRoot);
+            ChestView chest = Instantiate(chestPrefab, chestRoot);
             chest.Initialize(index);
             chest.Clicked += OnChestClicked;
             chest.ShowClosed();

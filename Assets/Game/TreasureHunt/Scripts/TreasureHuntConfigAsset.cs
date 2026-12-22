@@ -10,18 +10,18 @@ namespace Game.TreasureHunt
     [CreateAssetMenu(fileName = nameof(TreasureHuntConfig), menuName = "Game/Treasure Hunt Config")]
     public sealed class TreasureHuntConfigAsset : ConfigAsset<TreasureHuntConfig>
     {
-        [SerializeField, Min(1)] private int _chestCount = 1;
-        [SerializeField, Min(1)] private int _attemptCount = 1;
-        [SerializeField, Min(0)] private float _openingSeconds;
-        [SerializeField] private RewardFields[] _rewards;
+        [SerializeField, Min(1)] private int chestCount = 1;
+        [SerializeField, Min(1)] private int attemptCount = 1;
+        [SerializeField, Min(0)] private float openingSeconds;
+        [SerializeField] private RewardFields[] rewards;
 
         public override TreasureHuntConfig ToConfig()
         {
             return new TreasureHuntConfig(
-                _chestCount,
-                _attemptCount,
-                TimeSpan.FromSeconds(_openingSeconds),
-                new RewardTable(_rewards
+                chestCount,
+                attemptCount,
+                TimeSpan.FromSeconds(openingSeconds),
+                new RewardTable(rewards
                     .Select(reward => new RewardTableEntry(reward.ResourceId, reward.MinAmount, reward.MaxAmount))
                     .ToArray()));
         }
@@ -30,13 +30,13 @@ namespace Game.TreasureHunt
         [Serializable]
         private sealed class RewardFields
         {
-            [SerializeField] private string _resourceId;
-            [SerializeField, Min(1)] private int _minAmount = 1;
-            [SerializeField, Min(1)] private int _maxAmount = 1;
+            [SerializeField] private string resourceId;
+            [SerializeField, Min(1)] private int minAmount = 1;
+            [SerializeField, Min(1)] private int maxAmount = 1;
 
-            public string ResourceId => _resourceId;
-            public int MinAmount => _minAmount;
-            public int MaxAmount => _maxAmount;
+            public string ResourceId => resourceId;
+            public int MinAmount => minAmount;
+            public int MaxAmount => maxAmount;
         }
     }
 }

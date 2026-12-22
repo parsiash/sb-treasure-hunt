@@ -52,13 +52,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9bc16f5e87e624d19a223d13f4e473e5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.TreasureHunt.TreasureHuntMinigameView
-  _startButton: {fileID: 8550000553887259697}
-  _statusText: {fileID: 1342790717873541432}
-  _roundView: {fileID: 7272169674018716132}
-  _readyStatus: Press Start Game to play
-  _playingStatus: Find the treasure!
-  _wonStatus: You Found the Treasure! You Win!
-  _lostStatus: Game Over! Out of Attempts!
+  startButton: {fileID: 8550000553887259697}
+  statusText: {fileID: 1342790717873541432}
+  roundView: {fileID: 7272169674018716132}
+  readyStatus: Press Start Game to play
+  playingStatus: Find the treasure!
+  wonStatus: You Found the Treasure! You Win!
+  lostStatus: Game Over! Out of Attempts!
 --- !u!1 &5267857935567640230
 GameObject:
   m_ObjectHideFlags: 0
