@@ -169,7 +169,7 @@ Assets/
 A playable round comes right after the logic, so UI problems show up early. Each step builds on the previous one and leaves the project compiling.
 
 1. **Setup**
-   Unity project (6000.7.1f1), UniTask, the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
+   Unity project (6000.7.1f1), UniTask (through UPM, pinned to a release tag), the feature folders and three assemblies from §3, `.gitignore`, `AGENTS.md` (architecture and dependency rules, conventions).
 
 2. **Logic and EditMode tests**
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
