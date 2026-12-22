@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
-using Game.TreasureHunt;
 using NUnit.Framework;
 
-namespace Game.Tests.TreasureHunt
+namespace Game.TreasureHunt.Tests
 {
     public sealed class TreasureHuntSystemTests
     {

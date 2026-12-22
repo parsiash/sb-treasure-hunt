@@ -15,12 +15,13 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 
 ## Conventions
 
-- **Folders are grouped by feature** under `Assets/Game/<Feature>/`, with matching namespaces. Each feature keeps its own code, configs and prefabs together:
+- **Folders are grouped by feature** under `Assets/Game/<Feature>/`, with matching namespaces. Each feature keeps its own code, tests, configs and prefabs together:
   - `Logic/`: pure C#, compiled into `Game.Logic`
   - `Scripts/`: Unity-side code (controllers, views, config ScriptableObjects)
   - `Resources/Configs/`: config assets
   - `Prefabs/`: prefabs
-- `Core/` holds only what features share, `App/` the composition root and scene, and `Tests/` the EditMode tests.
+  - `Tests/`: EditMode tests, compiled into `Tests.EditMode`
+- `Core/` holds only what features share, and `App/` the composition root and scene.
 - Naming and code style follow `.editorconfig`. Read it before writing code.
 - Serialized fields are `[SerializeField] private`.
 - Keep one `MonoBehaviour` or `ScriptableObject` per file, with the file named after the class.

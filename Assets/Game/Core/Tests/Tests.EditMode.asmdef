@@ -1,6 +1,6 @@
 {
     "name": "Tests.EditMode",
-    "rootNamespace": "Game.Tests",
+    "rootNamespace": "Game",
     "references": [
         "Game.Logic",
         "UnityEngine.TestRunner",

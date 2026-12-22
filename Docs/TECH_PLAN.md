@@ -132,7 +132,7 @@ stateDiagram-v2
 
 ## 3. Folder & Assembly Layout
 
-Everything lives under `Assets/Game/`, grouped by feature. Each feature keeps its code, configs and prefabs together.
+Everything lives under `Assets/Game/`, grouped by feature. Each feature keeps its code, tests, configs and prefabs together.
 
 ```
 Assets/
@@ -140,21 +140,23 @@ Assets/
     ├── App/                     composition root (App.cs) and the only scene (Main.unity)
     ├── Core/
     │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
-    │   └── Scripts/             config service, config asset base type, ILogger, ITime
+    │   ├── Scripts/             config service, config asset base type, ILogger, ITime
+    │   └── Tests/               Tests.EditMode.asmdef
     ├── TreasureHunt/
     │   ├── Logic/               → Game.Logic: round state, system, config, reward table
     │   ├── Scripts/             controller, views, config ScriptableObject
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
-    │   └── Prefabs/             minigame, round and chest prefabs
-    ├── Economy/
-    │   ├── Logic/               → Game.Logic: resource, catalog, wallet
-    │   ├── Scripts/             wallet HUD, catalog ScriptableObject
-    │   ├── Resources/Configs/   ResourceCatalog.asset
-    │   └── Prefabs/             HUD and resource counter prefabs
-    └── Tests/                   Tests.EditMode.asmdef: logic tests
+    │   ├── Prefabs/             minigame, round and chest prefabs
+    │   └── Tests/               → Tests.EditMode: round rules
+    └── Economy/
+        ├── Logic/               → Game.Logic: resource, catalog, wallet
+        ├── Scripts/             wallet HUD, catalog ScriptableObject
+        ├── Resources/Configs/   ResourceCatalog.asset
+        ├── Prefabs/             HUD and resource counter prefabs
+        └── Tests/               → Tests.EditMode: wallet rules
 ```
 
-- **Still three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic`. The other `Logic/` folders join the same assembly through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
+- **Still three assemblies.** `Game.Logic.asmdef` sits in `Core/Logic` and `Tests.EditMode.asmdef` in `Core/Tests`. The other `Logic/` and `Tests/` folders join those assemblies through an Assembly Definition Reference (`.asmref`), marked `→` above. Everything outside `Logic/` and `Tests/` belongs to `Game`.
 - **`App` sits on top.** It has its own folder and namespace, and is part of the `Game` assembly. It references the features to wire them together, and nothing references it.
 
 ---
