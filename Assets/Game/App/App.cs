@@ -1,9 +1,12 @@
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Economy;
 using Game.Rewards;
 using Game.TreasureHunt;
 using UnityEngine;
+using ILogger = Game.Core.ILogger;
 
 namespace Game.App
 {
@@ -11,71 +14,108 @@ namespace Game.App
     public sealed class App : MonoBehaviour
     {
         [SerializeField] private RectTransform _uiRoot;
+        [SerializeField] private LoadScreen _loadScreen;
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
         [SerializeField] private WalletHudView _walletHudViewPrefab;
 
-        private TreasureHuntController _treasureHuntController;
+        private WalletHudView _walletHudView;
         private WalletHudController _walletHudController;
+        private TreasureHuntMinigameView _minigameView;
+        private TreasureHuntController _treasureHuntController;
 
         private void Start()
         {
-            var logger = new UnityLogger();
-            ResourceCatalog catalog = CreateResourceCatalog();
-            TreasureHuntConfig config = CreateTreasureHuntConfig();
-            TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
-
-            // Checked before anything is built, so an invalid config can't start a round.
-            if (!config.RewardTable.IsValid(catalog, out string errorMessage))
-            {
-                logger.Error($"Invalid config: {errorMessage}");
-                minigameView.ShowInvalidConfig();
-                return;
-            }
-
-            var time = new SystemTime();
-            var walletSystem = new WalletSystem(catalog);
-            var rewardSystem = new RewardSystem(walletSystem);
-            var treasureHuntSystem = new TreasureHuntSystem(config);
-
-            WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
-            _walletHudController = new WalletHudController(walletSystem, catalog, walletHudView);
-            _treasureHuntController = new TreasureHuntController(
-                treasureHuntSystem,
-                config,
-                rewardSystem,
-                minigameView,
-                time,
-                logger);
+            _loadScreen.RestartClicked += Load;
+            Load();
         }
 
         private void OnDestroy()
         {
-            _treasureHuntController?.Dispose();
-            _walletHudController?.Dispose();
+            Unload();
         }
 
-        // Temporary: will come from a config asset through the config service.
-        private static ResourceCatalog CreateResourceCatalog()
+        private void Load()
         {
-            return new ResourceCatalog(new[]
+            // Destroying App cancels a load in progress.
+            LoadAsync(destroyCancellationToken).Forget();
+        }
+
+        /// <summary>Loads the game behind the load screen. If anything fails, removes what was built and offers a restart.</summary>
+        private async UniTaskVoid LoadAsync(CancellationToken cancellationToken)
+        {
+            var logger = new UnityLogger();
+            _loadScreen.ShowLoading();
+            try
             {
-                new ResourceDefinition("coins", "Coins"),
-                new ResourceDefinition("gems", "Gems")
-            });
+                await LoadGameAsync(logger, cancellationToken);
+                _loadScreen.Hide();
+            }
+            // Checks our own token, so only destroying App ends a load silently. A timeout, for example, is still a failure.
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // The whole exception, since an unexpected one can't be traced from its message alone.
+                logger.Error($"Loading failed: {exception}");
+                Unload();
+                _loadScreen.ShowError();
+            }
         }
 
-        // Temporary: will come from a config asset through the config service.
-        private static TreasureHuntConfig CreateTreasureHuntConfig()
+        /// <summary>Loads the configs, then builds the game from them. Throws if any step fails.</summary>
+        private async UniTask LoadGameAsync(ILogger logger, CancellationToken cancellationToken)
         {
-            return new TreasureHuntConfig(
-                chestCount: 9,
-                attemptCount: 3,
-                openingDuration: TimeSpan.FromSeconds(2),
-                rewardTable: new RewardTable(new[]
-                {
-                    new RewardTableEntry("coins", minAmount: 50, maxAmount: 150),
-                    new RewardTableEntry("gems", minAmount: 5, maxAmount: 15)
-                }));
+            // Core services
+            var time = new SystemTime();
+            var configService = new ResourcesConfigService();
+
+            // Configs, which the systems need
+            (ResourceCatalog resourceCatalog, TreasureHuntConfig treasureHuntConfig) = await UniTask.WhenAll(
+                configService.LoadAsync<ResourceCatalog>(cancellationToken),
+                configService.LoadAsync<TreasureHuntConfig>(cancellationToken));
+            ValidateConfigs(resourceCatalog, treasureHuntConfig);
+
+            // Core systems
+            var walletSystem = new WalletSystem(resourceCatalog);
+            var rewardSystem = new RewardSystem(walletSystem);
+            var treasureHuntSystem = new TreasureHuntSystem(treasureHuntConfig);
+
+            // Wallet HUD
+            _walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
+            _walletHudController = new WalletHudController(walletSystem, resourceCatalog, _walletHudView);
+
+            // Treasure hunt minigame
+            _minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
+            _treasureHuntController = new TreasureHuntController(
+                treasureHuntSystem,
+                treasureHuntConfig,
+                rewardSystem,
+                _minigameView,
+                time,
+                logger);
+        }
+
+        /// <summary>Removes everything a load built, even if it only got partway, so the next one starts clean.</summary>
+        private void Unload()
+        {
+            _treasureHuntController?.Dispose();
+            _treasureHuntController = null;
+            _walletHudController?.Dispose();
+            _walletHudController = null;
+
+            if (_minigameView != null)
+            {
+                Destroy(_minigameView.gameObject);
+            }
+
+            if (_walletHudView != null)
+            {
+                Destroy(_walletHudView.gameObject);
+            }
+        }
+
+        /// <summary>Checks the rules that need more than one config. Each config checks its own values when created.</summary>
+        private static void ValidateConfigs(ResourceCatalog resourceCatalog, TreasureHuntConfig treasureHuntConfig)
+        {
+            treasureHuntConfig.RewardTable.EnsureResourcesExist(resourceCatalog);
         }
     }
 }

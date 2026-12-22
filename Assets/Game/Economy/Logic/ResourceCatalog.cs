@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,6 +11,15 @@ namespace Game.Economy
 
         public ResourceCatalog(IReadOnlyList<ResourceDefinition> resources)
         {
+            var ids = new HashSet<string>();
+            foreach (ResourceDefinition resource in resources)
+            {
+                if (!ids.Add(resource.Id))
+                {
+                    throw new ArgumentException($"Resource '{resource.Id}' is in the catalog more than once.");
+                }
+            }
+
             Resources = resources;
         }
 

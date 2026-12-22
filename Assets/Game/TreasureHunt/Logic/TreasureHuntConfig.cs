@@ -13,6 +13,21 @@ namespace Game.TreasureHunt
 
         public TreasureHuntConfig(int chestCount, int attemptCount, TimeSpan openingDuration, RewardTable rewardTable)
         {
+            if (chestCount < 1)
+            {
+                throw new ArgumentException($"A round needs at least 1 chest, but has {chestCount}.");
+            }
+
+            if (attemptCount < 1)
+            {
+                throw new ArgumentException($"A round needs at least 1 attempt, but has {attemptCount}.");
+            }
+
+            if (openingDuration < TimeSpan.Zero)
+            {
+                throw new ArgumentException($"The opening duration can't be negative, but is {openingDuration}.");
+            }
+
             ChestCount = chestCount;
             AttemptCount = attemptCount;
             OpeningDuration = openingDuration;

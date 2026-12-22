@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Economy;
@@ -11,10 +12,15 @@ namespace Game.Rewards
 
         public RewardTable(IReadOnlyList<RewardTableEntry> entries)
         {
+            if (entries.Count == 0)
+            {
+                throw new ArgumentException("The reward table is empty.");
+            }
+
             Entries = entries;
         }
 
-        /// <summary>Picks an entry, each equally likely, then an amount in its range. Needs a valid table.</summary>
+        /// <summary>Picks an entry, each equally likely, then an amount in its range.</summary>
         public IReward Roll(IRandom random)
         {
             RewardTableEntry entry = Entries[random.Range(0, Entries.Count)];
@@ -22,34 +28,16 @@ namespace Game.Rewards
             return new ResourceReward(new Resource(entry.ResourceId, amount));
         }
 
-        /// <summary>Checks that every possible roll can be added to a wallet using this catalog.</summary>
-        public bool IsValid(ResourceCatalog catalog, out string errorMessage)
+        /// <summary>Throws if a reward uses a resource that isn't in the catalog. Separate, because it needs both configs.</summary>
+        public void EnsureResourcesExist(ResourceCatalog catalog)
         {
-            errorMessage = FindError(catalog);
-            return errorMessage == null;
-        }
-
-        private string FindError(ResourceCatalog catalog)
-        {
-            if (Entries.Count == 0)
-            {
-                return "The reward table is empty.";
-            }
-
             foreach (RewardTableEntry entry in Entries)
             {
                 if (!catalog.Contains(entry.ResourceId))
                 {
-                    return $"Reward resource '{entry.ResourceId}' is not in the catalog.";
-                }
-
-                if (entry.MinAmount <= 0 || entry.MinAmount > entry.MaxAmount)
-                {
-                    return $"Reward '{entry.ResourceId}' has an invalid amount range: {entry.MinAmount} to {entry.MaxAmount}.";
+                    throw new ArgumentException($"Reward resource '{entry.ResourceId}' is not in the catalog.");
                 }
             }
-
-            return null;
         }
     }
 }
