@@ -126,7 +126,7 @@ stateDiagram-v2
 ### 2.6 Composition
 
 - `App` (a MonoBehaviour in the only scene) is the single entry point. It wires everything by hand in `Awake`/`Start` and disposes the controllers in `OnDestroy`.
-- **Startup order:** `App` creates the core services, loads both configs in a single async step while the `LoadScreen` shows, then builds the systems, the wallet HUD and the minigame. If loading fails, it builds none of these, and the `LoadScreen` shows an error instead (§2.7).
+- **Startup order:** `App` creates the core services, loads both configs in a single async step while the `LoadScreen` shows, then builds the systems, the wallet HUD and the minigame. The `LoadScreen` hides once everything is built. If any step fails, it shows an error instead (§2.7).
 - Pure C# objects receive their dependencies through constructors. MonoBehaviour views receive nothing. Controllers are given their views.
 
 ### 2.7 Edge-Case Policy
@@ -134,8 +134,8 @@ stateDiagram-v2
 - **Rewards persist across rounds within a session.** This is how I read the brief's "persist across rounds". Nothing is saved to disk, and the README says so.
 - **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
 - **Config validation:** each config class checks its own values in its constructor and throws if they are invalid, so an invalid config object can't exist, wherever it comes from. `TreasureHuntConfig` needs at least 1 chest, at least 1 attempt and a duration that isn't negative. `RewardTable` can't be empty, every entry has 0 < min ≤ max, and `ResourceCatalog` has no duplicate ids. The one rule that spans both configs, that every reward's resource is in the catalog, is `RewardTable.EnsureResourcesExist`, which `App` calls after loading. `[Min]` attributes on the ScriptableObject only help while editing. M ≥ N is valid and simply means a guaranteed win.
-- **Exceptions are only for broken config.** Gameplay operations, where failing is normal, return a `LogicOperationResult`.
-- **A failed load is visible:** if either config fails to load or the check fails, the `LoadScreen` replaces its loading text with the `LoadErrorPopup`, and the details go to `ILogger`. The popup's Restart button runs the whole load again from the beginning. The `LoadScreen` belongs to `App`, so the minigame only appears once everything has loaded.
+- **Exceptions are only for failed loads.** Gameplay operations, where failing is normal, return a `LogicOperationResult`.
+- **A failed load is visible:** the whole load runs in one `try`, so any exception during it, from a broken config to a bug while building the game, ends the same way. `App` removes whatever was already built, the `LoadScreen` replaces its loading text with the `LoadErrorPopup`, and the full exception goes to `ILogger`. The popup's Restart button runs the whole load again from the beginning. The `LoadScreen` belongs to `App`, so the minigame only appears once everything has loaded.
 
 ---
 

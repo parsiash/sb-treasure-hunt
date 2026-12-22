@@ -6,6 +6,7 @@ using Game.Economy;
 using Game.Rewards;
 using Game.TreasureHunt;
 using UnityEngine;
+using ILogger = Game.Core.ILogger;
 
 namespace Game.App
 {
@@ -17,8 +18,10 @@ namespace Game.App
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
         [SerializeField] private WalletHudView _walletHudViewPrefab;
 
-        private TreasureHuntController _treasureHuntController;
+        private WalletHudView _walletHudView;
         private WalletHudController _walletHudController;
+        private TreasureHuntMinigameView _minigameView;
+        private TreasureHuntController _treasureHuntController;
 
         private void Start()
         {
@@ -28,8 +31,7 @@ namespace Game.App
 
         private void OnDestroy()
         {
-            _treasureHuntController?.Dispose();
-            _walletHudController?.Dispose();
+            Unload();
         }
 
         private void Load()
@@ -38,33 +40,37 @@ namespace Game.App
             LoadAsync(destroyCancellationToken).Forget();
         }
 
-        /// <summary>Loads the configs, then builds the game. If they can't be loaded, builds nothing and offers a restart.</summary>
+        /// <summary>Loads the game behind the load screen. If anything fails, removes what was built and offers a restart.</summary>
         private async UniTaskVoid LoadAsync(CancellationToken cancellationToken)
         {
-            // Core services
             var logger = new UnityLogger();
+            _loadScreen.ShowLoading();
+            try
+            {
+                await LoadGameAsync(logger, cancellationToken);
+                _loadScreen.Hide();
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The whole exception, since an unexpected one can't be traced from its message alone.
+                logger.Error($"Loading failed: {exception}");
+                Unload();
+                _loadScreen.ShowError();
+            }
+        }
+
+        /// <summary>Loads the configs, then builds the game from them. Throws if any step fails.</summary>
+        private async UniTask LoadGameAsync(ILogger logger, CancellationToken cancellationToken)
+        {
+            // Core services
             var time = new SystemTime();
             var configService = new ResourcesConfigService();
 
             // Configs, which the systems need
-            _loadScreen.ShowLoading();
-            ResourceCatalog resourceCatalog;
-            TreasureHuntConfig treasureHuntConfig;
-            try
-            {
-                (resourceCatalog, treasureHuntConfig) = await UniTask.WhenAll(
-                    configService.LoadAsync<ResourceCatalog>(cancellationToken),
-                    configService.LoadAsync<TreasureHuntConfig>(cancellationToken));
-                ValidateConfigs(resourceCatalog, treasureHuntConfig);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                logger.Error($"Loading failed: {exception.Message}");
-                _loadScreen.ShowError();
-                return;
-            }
-
-            _loadScreen.Hide();
+            (ResourceCatalog resourceCatalog, TreasureHuntConfig treasureHuntConfig) = await UniTask.WhenAll(
+                configService.LoadAsync<ResourceCatalog>(cancellationToken),
+                configService.LoadAsync<TreasureHuntConfig>(cancellationToken));
+            ValidateConfigs(resourceCatalog, treasureHuntConfig);
 
             // Core systems
             var walletSystem = new WalletSystem(resourceCatalog);
@@ -72,18 +78,37 @@ namespace Game.App
             var treasureHuntSystem = new TreasureHuntSystem(treasureHuntConfig);
 
             // Wallet HUD
-            WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
-            _walletHudController = new WalletHudController(walletSystem, resourceCatalog, walletHudView);
+            _walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
+            _walletHudController = new WalletHudController(walletSystem, resourceCatalog, _walletHudView);
 
             // Treasure hunt minigame
-            TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
+            _minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
             _treasureHuntController = new TreasureHuntController(
                 treasureHuntSystem,
                 treasureHuntConfig,
                 rewardSystem,
-                minigameView,
+                _minigameView,
                 time,
                 logger);
+        }
+
+        /// <summary>Removes everything a load built, even if it only got partway, so the next one starts clean.</summary>
+        private void Unload()
+        {
+            _treasureHuntController?.Dispose();
+            _treasureHuntController = null;
+            _walletHudController?.Dispose();
+            _walletHudController = null;
+
+            if (_minigameView != null)
+            {
+                Destroy(_minigameView.gameObject);
+            }
+
+            if (_walletHudView != null)
+            {
+                Destroy(_walletHudView.gameObject);
+            }
         }
 
         /// <summary>Checks the rules that need more than one config. Each config checks its own values when created.</summary>
