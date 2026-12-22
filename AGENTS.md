@@ -39,6 +39,7 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 - Logic changes come with EditMode tests. A step is done only when the project compiles and the tests pass.
 - Check visible or interactive changes in Play Mode too.
 - Keep commits small: at least one per step.
+- Commit messages are a single concise line. Add a body only in exceptional cases where it's truly necessary.
 
 ## Testing
 
