@@ -9,10 +9,10 @@ namespace Game.Economy
         [SerializeField] private RectTransform counterRoot;
 
         /// <summary>Adds a counter after the existing ones. The caller sets its amount.</summary>
-        public ResourceCounterView AddCounter(string displayName)
+        public ResourceCounterView AddCounter(string displayName, Sprite icon)
         {
             ResourceCounterView counter = Instantiate(counterPrefab, counterRoot);
-            counter.Initialize(displayName);
+            counter.Initialize(displayName, icon);
             return counter;
         }
     }

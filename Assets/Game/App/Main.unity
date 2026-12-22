@@ -472,6 +472,7 @@ MonoBehaviour:
   loadScreen: {fileID: 508499947842347036}
   minigameViewPrefab: {fileID: 7013069678290926280, guid: ae9b1a2f2ec344bdcbf0e7dc50bd041d, type: 3}
   walletHudViewPrefab: {fileID: 1424564612990690686, guid: 3ce9ec1438ad7452e937de4b8e201b70, type: 3}
+  resourceIcons: {fileID: 11400000, guid: 04f8cad79def444859a4ca68ec2f3ded, type: 2}
 --- !u!4 &1981494190
 Transform:
   m_ObjectHideFlags: 0

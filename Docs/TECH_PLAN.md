@@ -82,6 +82,7 @@ Rules:
 - **Resource catalog:** the list of resources in the game, each with an id and a display name. For now: Coins and Gems. The wallet and the HUD both read it.
 - **Wallet:** `WalletModel` is a `Dictionary<string, long>` of resource id → amount. It starts with every catalog entry at 0, so the HUD shows both counters before any reward. `WalletSystem` is the only thing that changes it, and raises `Changed` with the resource id when it does. `Add` rejects unknown resources and amounts that aren't positive.
 - **Wallet HUD:** `WalletHudController` builds one counter per catalog entry and updates only the changed one on `Changed`.
+- **Resource icons:** `ResourceIcons` is a ScriptableObject that maps resource ids to sprites. `App` references it and passes it to `WalletHudController`, so no prefab depends on a shared asset. It is separate from the catalog, which is plain data without Unity types and may come from a server. A resource without an icon shows only its text.
 - **Rewards:** `IReward` is anything the player can be given. The only type for now is `ResourceReward`, which holds a `Resource` (id + amount). `RewardSystem.Grant(reward)` gives it to the player, and is the only place that knows where each type ends up. It has no state of its own.
 - **Reward table:** a `Rewards` type, used by `TreasureHuntConfig`. Each entry has a resource id and a min and max amount. A roll picks an entry with equal probability, then an amount in its range, and returns an `IReward`.
 
@@ -111,8 +112,8 @@ Rules:
 - `ITreasureHuntView`: all the controller knows about the screen. It is one flat interface that addresses chests by index, so the controller doesn't depend on how the screen is built, and its tests need only one fake. What to show is an enum the view owns: `TreasureHuntViewStatus` (Ready, Playing, Won, Lost) for the screen and `ChestViewStatus` (Closed, Opening, OpenedEmpty, OpenedWithReward) for a chest. The controller translates the logic's state into them, so the view uses no logic types.
 - `TreasureHuntMinigameView`: implements it, passing chest calls on to the `RoundView`. It holds the Start button, the status text (ready, round state, win/loss) and the `RoundView`. It starts with Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
 - `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen, and with more the grid scrolls. Each round starts at the top.
-- `ChestView`: `ShowStatus(status)`, `SetOpeningProgress(progress)` and a `Clicked` event, nothing more. It is given its index when created and reports it on a click, so the index never depends on its place in a list. It uses no logic types, and its look for each status is set on the prefab.
-- Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
+- `ChestView`: `ShowStatus(status)`, `SetOpeningProgress(progress)` and a `Clicked` event, nothing more. It is given its index when created and reports it on a click, so the index never depends on its place in a list. It uses no logic types, and its look for each status (colour, icon and label) is set on the prefab. An opening chest keeps the closed icon.
+- Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Simple placeholder icons on coloured tiles stand in for art.
 - **Opening progress bar.** An opening chest shows a bar, drawn with a filled `Image`. The view only draws the progress it is given, from 0 to 1. The controller works it out each frame from the same clock as the wait, so the bar can't drift from the real opening time.
 
 ```mermaid
@@ -157,16 +158,17 @@ Assets/
     │   ├── Scripts/             controller, views, config ScriptableObject
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
-    │   ├── Sprites/             plain sprite for the progress bar
+    │   ├── Sprites/             chest icons, and a plain sprite for the progress bar
     │   └── Tests/               → Tests.EditMode: round rules, and the controller with a fake view and clock
     ├── Rewards/
     │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
     │   └── Tests/               → Tests.EditMode: rolling and granting
     └── Economy/
         ├── Logic/               → Game.Logic: resource, catalog, wallet
-        ├── Scripts/             wallet HUD, catalog ScriptableObject
+        ├── Scripts/             wallet HUD, catalog and icons ScriptableObjects
         ├── Resources/Configs/   ResourceCatalog.asset
         ├── Prefabs/             HUD and resource counter prefabs
+        ├── Sprites/             resource icons, ResourceIcons.asset
         └── Tests/               → Tests.EditMode: wallet rules
 ```
 
@@ -216,7 +218,7 @@ The one optional piece, controller tests, is done, but only for the async edge c
 
 - **Persistence:** save the wallet to disk (`ISerializer`/`IStorage`), with idempotent grants.
 - **Remote config:** a second `IConfigService` that fetches from a server.
-- **Asset loading:** Addressables behind an asset service.
+- **Asset loading:** Addressables behind an asset service, for the view prefabs and icons that `App` references directly today.
 - **Lifetimes:** a loader and scope for loading and unloading the minigame at runtime.
 - **DI framework:** VContainer scopes replacing the manual wiring in `App`.
 - **Reward weights:** a weight per reward table entry, for uneven odds.

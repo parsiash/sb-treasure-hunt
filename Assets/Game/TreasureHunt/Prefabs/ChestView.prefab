@@ -111,10 +111,10 @@ RectTransform:
   m_Father: {fileID: 8569514381635786819}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -24, y: -24}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: 0, y: 46}
+  m_SizeDelta: {x: -24, y: 40}
+  m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &6603575725903802025
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -249,6 +249,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 340961842625751011}
   - {fileID: 6041066665295530283}
   - {fileID: 1562302016123542053}
   m_Father: {fileID: 0}
@@ -354,20 +355,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Game.TreasureHunt.ChestView
   button: {fileID: 4399110501990167940}
   background: {fileID: 5319944815261345382}
+  iconImage: {fileID: 3622531477915036731}
   label: {fileID: 5703512179649828677}
   progressBar: {fileID: 4179164358834534167}
   progressFill: {fileID: 8784099397983348022}
   closed:
     Color: {r: 0.5411765, g: 0.3529412, b: 0.16862746, a: 1}
+    Icon: {fileID: 21300000, guid: 80c7f4c8a94bd4ad3b274612237b0b7c, type: 3}
     Label: Closed
   opening:
     Color: {r: 0.49411765, g: 0.24705882, b: 0.76862746, a: 1}
+    Icon: {fileID: 21300000, guid: 80c7f4c8a94bd4ad3b274612237b0b7c, type: 3}
     Label: Opening...
   openedEmpty:
     Color: {r: 0.33333334, g: 0.35686275, b: 0.4, a: 1}
+    Icon: {fileID: 21300000, guid: 9083a846bef29457d93ac1d159f7f724, type: 3}
     Label: Empty
   openedWithReward:
     Color: {r: 0.18039216, g: 0.49019608, b: 0.19607843, a: 1}
+    Icon: {fileID: 21300000, guid: 9f25a94a01a5b4a8d9872b29b615b1ac, type: 3}
     Label: Reward!
 --- !u!1 &7272956239775222135
 GameObject:
@@ -441,6 +447,82 @@ MonoBehaviour:
   m_FillCenter: 1
   m_FillMethod: 0
   m_FillAmount: 0
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!1 &9215710491997688357
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 340961842625751011}
+  - component: {fileID: 2209115556485234414}
+  - component: {fileID: 3622531477915036731}
+  m_Layer: 5
+  m_Name: Icon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &340961842625751011
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9215710491997688357}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8569514381635786819}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -8}
+  m_SizeDelta: {x: 108, y: 108}
+  m_Pivot: {x: 0.5, y: 1}
+--- !u!222 &2209115556485234414
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9215710491997688357}
+  m_CullTransparentMesh: 1
+--- !u!114 &3622531477915036731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9215710491997688357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 80c7f4c8a94bd4ad3b274612237b0b7c, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0

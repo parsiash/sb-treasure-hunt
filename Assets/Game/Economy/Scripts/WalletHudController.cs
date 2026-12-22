@@ -9,13 +9,13 @@ namespace Game.Economy
         private readonly WalletSystem _wallet;
         private readonly Dictionary<string, ResourceCounterView> _counters = new Dictionary<string, ResourceCounterView>();
 
-        public WalletHudController(WalletSystem wallet, ResourceCatalog catalog, WalletHudView view)
+        public WalletHudController(WalletSystem wallet, ResourceCatalog catalog, ResourceIcons icons, WalletHudView view)
         {
             _wallet = wallet;
 
             foreach (ResourceDefinition resource in catalog.Resources)
             {
-                _counters.Add(resource.Id, view.AddCounter(resource.DisplayName));
+                _counters.Add(resource.Id, view.AddCounter(resource.DisplayName, icons.GetIcon(resource.Id)));
                 ShowAmount(resource.Id);
             }
 
