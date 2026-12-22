@@ -40,10 +40,16 @@ namespace Game.TreasureHunt
             Show(_closed);
         }
 
-        /// <summary>Shows the chest as opening. Call again with a new progress, from 0 to 1, to move the bar.</summary>
-        public void ShowOpening(float progress)
+        /// <summary>Shows the chest as opening, with an empty bar. Call once, then move the bar with <see cref="SetOpeningProgress"/>.</summary>
+        public void ShowOpening()
         {
             Show(_opening, showProgress: true);
+            SetOpeningProgress(0f);
+        }
+
+        /// <summary>Moves only the bar. Progress goes from 0 to 1.</summary>
+        public void SetOpeningProgress(float progress)
+        {
             _progressFill.fillAmount = progress;
         }
 

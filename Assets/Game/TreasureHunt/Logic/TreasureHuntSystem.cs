@@ -48,11 +48,12 @@ namespace Game.TreasureHunt
             }
 
             // Cancelled here rather than by the caller, so two chests can never be opening at once.
-            CancelOpenings();
+            CancelOpening();
 
             ChestModel chest = Model.Chests[chestIndex];
             chest.State = ChestState.Opening;
             chest.OpeningStartedAt = now;
+            Model.OpeningChestIndex = chestIndex;
             return LogicOperationResult.Success();
         }
 
@@ -79,6 +80,7 @@ namespace Game.TreasureHunt
             }
 
             chest.State = ChestState.Opened;
+            Model.OpeningChestIndex = null;
             Model.AttemptsLeft--;
 
             // Checked before the attempts, so finding the reward on the last attempt still wins.
@@ -94,14 +96,12 @@ namespace Game.TreasureHunt
             return LogicOperationResult.Success();
         }
 
-        private void CancelOpenings()
+        private void CancelOpening()
         {
-            foreach (ChestModel chest in Model.Chests)
+            if (Model.OpeningChestIndex is int openingChestIndex)
             {
-                if (chest.State == ChestState.Opening)
-                {
-                    chest.State = ChestState.Closed;
-                }
+                Model.Chests[openingChestIndex].State = ChestState.Closed;
+                Model.OpeningChestIndex = null;
             }
         }
 

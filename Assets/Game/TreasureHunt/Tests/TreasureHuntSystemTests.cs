@@ -83,6 +83,7 @@ namespace Game.TreasureHunt.Tests
 
             Assert.That(_system.CompleteOpening(chest, At(10) + Duration).IsSuccess, Is.True);
             Assert.That(Model.Chests[chest].State, Is.EqualTo(ChestState.Opened));
+            Assert.That(Model.OpeningChestIndex, Is.Null);
             Assert.That(Model.AttemptsLeft, Is.EqualTo(2));
             Assert.That(Model.Phase, Is.EqualTo(RoundPhase.Playing));
         }
@@ -113,6 +114,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(result.IsSuccess, Is.True);
             Assert.That(Model.Chests[first].State, Is.EqualTo(ChestState.Closed));
             Assert.That(Model.Chests[second].State, Is.EqualTo(ChestState.Opening));
+            Assert.That(Model.OpeningChestIndex, Is.EqualTo(second));
             Assert.That(Model.AttemptsLeft, Is.EqualTo(3));
             Assert.That(_system.CompleteOpening(first, Start + Duration + Tick).IsSuccess, Is.False);
             Assert.That(_system.CompleteOpening(second, Start + Duration + Tick).IsSuccess, Is.False);

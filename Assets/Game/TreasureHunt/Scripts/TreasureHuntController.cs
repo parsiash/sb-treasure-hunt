@@ -5,7 +5,7 @@ using Cysharp.Threading.Tasks;
 namespace Game.TreasureHunt
 {
     /// <summary>
-    /// Runs the minigame: turns clicks into logic operations, times the openings and keeps the view up to date.
+    /// Runs the minigame: turns clicks into logic operations, times the openings and shows what each one changed.
     /// </summary>
     public sealed class TreasureHuntController : IDisposable
     {
@@ -48,7 +48,8 @@ namespace Game.TreasureHunt
             }
 
             _view.Round.ShowRound(_system.Model.Chests.Count);
-            RefreshView();
+            ShowAttempts();
+            ShowPhase();
         }
 
         private void OnChestClicked(int chestIndex)
@@ -59,9 +60,18 @@ namespace Game.TreasureHunt
                 return;
             }
 
+            // Read before BeginOpening, which closes this chest and replaces the index.
+            int? cancelledChestIndex = _system.Model.OpeningChestIndex;
+
             CancelOpening();
             _system.BeginOpening(chestIndex, DateTime.UtcNow);
-            RefreshView();
+
+            if (cancelledChestIndex.HasValue)
+            {
+                _view.Round.Chests[cancelledChestIndex.Value].ShowClosed();
+            }
+
+            _view.Round.Chests[chestIndex].ShowOpening();
 
             _openingCancellation = new CancellationTokenSource();
             CompleteOpeningAsync(chestIndex, _openingCancellation.Token).Forget();
@@ -70,9 +80,12 @@ namespace Game.TreasureHunt
         private async UniTaskVoid CompleteOpeningAsync(int chestIndex, CancellationToken cancellationToken)
         {
             ChestModel chest = _system.Model.Chests[chestIndex];
-            while (DateTime.UtcNow < chest.OpeningEndsAt)
+            ChestView chestView = _view.Round.Chests[chestIndex];
+
+            DateTime now = DateTime.UtcNow;
+            while (now < chest.OpeningEndsAt)
             {
-                RefreshChest(chestIndex);
+                chestView.SetOpeningProgress(GetOpeningProgress(chest, now));
 
                 // Cancelling is a normal outcome here, so it ends the wait instead of throwing.
                 bool isCancelled = await UniTask.Yield(cancellationToken).SuppressCancellationThrow();
@@ -80,10 +93,18 @@ namespace Game.TreasureHunt
                 {
                     return;
                 }
+
+                now = DateTime.UtcNow;
             }
 
-            _system.CompleteOpening(chestIndex, DateTime.UtcNow);
-            RefreshView();
+            _system.CompleteOpening(chestIndex, now);
+            chestView.ShowOpened(chest.HasReward);
+            ShowAttempts();
+
+            if (_system.Model.Phase != RoundPhase.Playing)
+            {
+                ShowPhase();
+            }
         }
 
         private void CancelOpening()
@@ -93,40 +114,16 @@ namespace Game.TreasureHunt
             _openingCancellation = null;
         }
 
-        private void RefreshView()
+        private void ShowAttempts()
         {
-            TreasureHuntModel model = _system.Model;
-            for (int i = 0; i < model.Chests.Count; i++)
-            {
-                RefreshChest(i);
-            }
-
-            _view.Round.ShowAttempts(model.AttemptsLeft, _config.AttemptCount);
-            _view.SetStartVisible(model.Phase != RoundPhase.Playing);
-            ShowPhase(model.Phase);
+            _view.Round.ShowAttempts(_system.Model.AttemptsLeft, _config.AttemptCount);
         }
 
-        private void RefreshChest(int chestIndex)
+        private void ShowPhase()
         {
-            ChestModel chest = _system.Model.Chests[chestIndex];
-            ChestView chestView = _view.Round.Chests[chestIndex];
+            RoundPhase phase = _system.Model.Phase;
+            _view.SetStartVisible(phase != RoundPhase.Playing);
 
-            switch (chest.State)
-            {
-                case ChestState.Closed:
-                    chestView.ShowClosed();
-                    break;
-                case ChestState.Opening:
-                    chestView.ShowOpening(GetOpeningProgress(chest));
-                    break;
-                case ChestState.Opened:
-                    chestView.ShowOpened(chest.HasReward);
-                    break;
-            }
-        }
-
-        private void ShowPhase(RoundPhase phase)
-        {
             switch (phase)
             {
                 case RoundPhase.Playing:
@@ -141,15 +138,9 @@ namespace Game.TreasureHunt
             }
         }
 
-        private static float GetOpeningProgress(ChestModel chest)
+        private static float GetOpeningProgress(ChestModel chest, DateTime now)
         {
-            // Without a duration the opening is already done, and dividing by it would give NaN.
-            if (chest.OpeningDuration <= TimeSpan.Zero)
-            {
-                return 1f;
-            }
-
-            return (float)((DateTime.UtcNow - chest.OpeningStartedAt) / chest.OpeningDuration);
+            return (float)((now - chest.OpeningStartedAt) / chest.OpeningDuration);
         }
     }
 }

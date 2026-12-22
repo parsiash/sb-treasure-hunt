@@ -86,7 +86,7 @@ Rules:
 ### 2.5 Treasure Hunt Minigame
 
 **Logic (pure, deterministic, sync)**
-- State: the round phase (Playing / Won / Lost), one `ChestModel` per chest, attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`, which is null before the first round.
+- State: the round phase (Playing / Won / Lost), one `ChestModel` per chest, the index of the chest being opened (if any), attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`, which is null before the first round.
 - `ChestModel` holds everything about one chest: its state (Closed / Opening / Opened), whether it has a reward, and its opening's start time (`DateTime`) and duration (`TimeSpan`). It knows nothing about other chests; opening only one at a time is the system's rule.
 - System operations: `StartRound(seed)`, `BeginOpening(chest, now)`, `CompleteOpening(chest, now)`, with `now` as a UTC `DateTime`. Each one validates its preconditions and returns a `LogicOperationResult` (success or failure, with an optional error message). A failure changes nothing, and the outcome of a success is read from the model. Checks that change nothing, such as `CanBeginOpening`, return a plain `bool`. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
 - Every completed opening uses an attempt, including the winning one. The round is lost when the attempts run out without finding the winning chest.
@@ -95,7 +95,7 @@ Rules:
 - At round start, an `IRandom` seeded per round picks the winning chest and rolls the reward, so rounds are reproducible and tests are deterministic.
 
 **Controller (async coordination)**
-- Turns view input into logic calls, and refreshes the view from the model after each one.
+- Turns view input into logic calls, and updates only the parts of the view that each one changed: starting an opening touches the new chest and the one it cancelled, and completing it touches that chest, the attempts and, if the round ended, the status and Start button. There is no full refresh, so views can animate their own state changes without being reset.
 - Only schedules the completion call, using one `CancellationTokenSource` per opening. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
 - **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `DateTime.UtcNow`. The wait checks that clock each frame (`UniTask.Yield`), moving the progress bar, until the chest's `OpeningEndsAt`. It then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
 - On a win it calls `WalletSystem.Add(reward)` once.
@@ -104,7 +104,7 @@ Rules:
 **View**
 - `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config) and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
 - `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen, and with more the grid scrolls. Each round starts at the top.
-- `ChestView`: `ShowClosed()`, `ShowOpening(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
+- `ChestView`: `ShowClosed()`, `ShowOpening()`, `SetOpeningProgress(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
 - **Opening progress bar.** An opening chest shows a bar, drawn with a filled `Image`. The view only draws the progress it is given, from 0 to 1. The controller works it out each frame from the same clock as the wait, so the bar can't drift from the real opening time.
 
