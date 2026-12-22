@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Economy;
 using Game.Rewards;
@@ -19,18 +21,27 @@ namespace Game.App
 
         private void Start()
         {
+            // Destroying App cancels a load in progress.
+            StartAsync(destroyCancellationToken).Forget();
+        }
+
+        private async UniTaskVoid StartAsync(CancellationToken cancellationToken)
+        {
             var logger = new UnityLogger();
+            var configService = new ResourcesConfigService();
+            // Created first, so the player sees its loading status, or that the config is invalid.
             TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
 
             ResourceCatalog catalog;
             TreasureHuntConfig config;
             try
             {
-                catalog = CreateResourceCatalog();
-                config = CreateTreasureHuntConfig();
+                (catalog, config) = await UniTask.WhenAll(
+                    configService.LoadAsync<ResourceCatalog>(cancellationToken),
+                    configService.LoadAsync<TreasureHuntConfig>(cancellationToken));
                 config.RewardTable.EnsureResourcesExist(catalog);
             }
-            catch (ArgumentException exception)
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.Error($"Invalid config: {exception.Message}");
                 minigameView.ShowInvalidConfig();
@@ -57,30 +68,6 @@ namespace Game.App
         {
             _treasureHuntController?.Dispose();
             _walletHudController?.Dispose();
-        }
-
-        // Temporary: will come from a config asset through the config service.
-        private static ResourceCatalog CreateResourceCatalog()
-        {
-            return new ResourceCatalog(new[]
-            {
-                new ResourceDefinition("coins", "Coins"),
-                new ResourceDefinition("gems", "Gems")
-            });
-        }
-
-        // Temporary: will come from a config asset through the config service.
-        private static TreasureHuntConfig CreateTreasureHuntConfig()
-        {
-            return new TreasureHuntConfig(
-                chestCount: 9,
-                attemptCount: 3,
-                openingDuration: TimeSpan.FromSeconds(2),
-                rewardTable: new RewardTable(new[]
-                {
-                    new RewardTableEntry("coins", minAmount: 50, maxAmount: 150),
-                    new RewardTableEntry("gems", minAmount: 5, maxAmount: 15)
-                }));
         }
     }
 }

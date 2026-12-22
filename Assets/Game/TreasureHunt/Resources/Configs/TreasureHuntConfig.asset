@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46ef2d20166b4406d985e0773011d5f6, type: 3}
+  m_Name: TreasureHuntConfig
+  m_EditorClassIdentifier: Game::Game.TreasureHunt.TreasureHuntConfigAsset
+  _chestCount: 9
+  _attemptCount: 3
+  _openingSeconds: 2
+  _rewards:
+  - _resourceId: coins
+    _minAmount: 50
+    _maxAmount: 150
+  - _resourceId: gems
+    _minAmount: 5
+    _maxAmount: 15
