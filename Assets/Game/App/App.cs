@@ -35,7 +35,12 @@ namespace Game.App
             return new TreasureHuntConfig(
                 chestCount: 9,
                 attemptCount: 3,
-                openingDuration: TimeSpan.FromSeconds(2));
+                openingDuration: TimeSpan.FromSeconds(2),
+                rewardTable: new RewardTable(new[]
+                {
+                    new RewardTableEntry("coins", minAmount: 50, maxAmount: 150),
+                    new RewardTableEntry("gems", minAmount: 5, maxAmount: 15)
+                }));
         }
     }
 }

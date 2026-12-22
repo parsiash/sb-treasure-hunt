@@ -8,12 +8,14 @@ namespace Game.TreasureHunt
         public int ChestCount { get; }
         public int AttemptCount { get; }
         public TimeSpan OpeningDuration { get; }
+        public RewardTable RewardTable { get; }
 
-        public TreasureHuntConfig(int chestCount, int attemptCount, TimeSpan openingDuration)
+        public TreasureHuntConfig(int chestCount, int attemptCount, TimeSpan openingDuration, RewardTable rewardTable)
         {
             ChestCount = chestCount;
             AttemptCount = attemptCount;
             OpeningDuration = openingDuration;
+            RewardTable = rewardTable;
         }
     }
 }

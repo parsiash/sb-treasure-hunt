@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Economy;
 
 namespace Game.TreasureHunt
 {
@@ -26,7 +27,10 @@ namespace Game.TreasureHunt
                 return LogicOperationResult.Fail("A round is already being played.");
             }
 
-            Model = new TreasureHuntModel(seed, CreateChests(new SeededRandom(seed)), _config.AttemptCount);
+            var random = new SeededRandom(seed);
+            ChestModel[] chests = CreateChests(random);
+            Resource reward = _config.RewardTable.Roll(random);
+            Model = new TreasureHuntModel(seed, chests, reward, _config.AttemptCount);
             return LogicOperationResult.Success();
         }
 

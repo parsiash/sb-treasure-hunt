@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
+using Game.Economy;
 using NUnit.Framework;
 
 namespace Game.TreasureHunt.Tests
@@ -16,22 +17,30 @@ namespace Game.TreasureHunt.Tests
         private static readonly TimeSpan Tick = TimeSpan.FromTicks(1);
         private static readonly DateTime Start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
+        private readonly RewardTable _rewards = new RewardTable(new[]
+        {
+            new RewardTableEntry("coins", 1, 100),
+            new RewardTableEntry("gems", 1, 100)
+        });
+
         private TreasureHuntSystem _system;
 
         private TreasureHuntModel Model => _system.Model;
 
-        /// <summary>The same seed always hides the reward in the same chest.</summary>
+        /// <summary>The same seed always hides the same reward in the same chest.</summary>
         [Test]
-        public void StartRound_SameSeed_PicksSameRewardChest()
+        public void StartRound_SameSeed_PicksSameRewardAndChest()
         {
             for (int seed = 0; seed < 20; seed++)
             {
                 StartRound(attempts: 3, seed: seed);
                 int firstRewardChest = RewardChest();
+                Resource firstReward = Model.Reward;
 
                 StartRound(attempts: 3, seed: seed);
 
                 Assert.That(RewardChest(), Is.EqualTo(firstRewardChest));
+                Assert.That(Model.Reward, Is.EqualTo(firstReward));
             }
         }
 
@@ -162,7 +171,7 @@ namespace Game.TreasureHunt.Tests
 
         private void StartRound(int attempts, int seed = Seed)
         {
-            _system = new TreasureHuntSystem(new TreasureHuntConfig(ChestCount, attempts, Duration));
+            _system = new TreasureHuntSystem(new TreasureHuntConfig(ChestCount, attempts, Duration, _rewards));
             _system.StartRound(seed);
         }
 
