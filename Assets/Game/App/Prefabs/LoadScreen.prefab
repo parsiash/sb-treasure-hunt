@@ -90,7 +90,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8525e76c7206147d59bb63087034fc07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.App.LoadErrorPopup
-  _restartButton: {fileID: 8061611787994406891}
+  restartButton: {fileID: 8061611787994406891}
 --- !u!1 &1385396638466539668
 GameObject:
   m_ObjectHideFlags: 0
@@ -901,5 +901,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d2c6d3950b04cf99a002b57be24855, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.App.LoadScreen
-  _loadingText: {fileID: 6271816184980264834}
-  _errorPopup: {fileID: 3066413541484905206}
+  loadingText: {fileID: 6271816184980264834}
+  errorPopup: {fileID: 3066413541484905206}

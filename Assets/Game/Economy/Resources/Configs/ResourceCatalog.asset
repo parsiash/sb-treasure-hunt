@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7620fa9be95c4cc093ad29d47b23d8a, type: 3}
   m_Name: ResourceCatalog
   m_EditorClassIdentifier: Game::Game.Economy.ResourceCatalogAsset
-  _resources:
-  - _id: coins
-    _displayName: Coins
-  - _id: gems
-    _displayName: Gems
+  resources:
+  - id: coins
+    displayName: Coins
+  - id: gems
+    displayName: Gems

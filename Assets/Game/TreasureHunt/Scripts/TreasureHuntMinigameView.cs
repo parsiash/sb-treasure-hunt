@@ -8,48 +8,48 @@ namespace Game.TreasureHunt
     /// <summary>The minigame screen: Start button, status and the current round. Contains no rules.</summary>
     public sealed class TreasureHuntMinigameView : MonoBehaviour
     {
-        [SerializeField] private Button _startButton;
-        [SerializeField] private TMP_Text _statusText;
-        [SerializeField] private RoundView _roundView;
+        [SerializeField] private Button startButton;
+        [SerializeField] private TMP_Text statusText;
+        [SerializeField] private RoundView roundView;
 
         [Header("Texts")]
-        [SerializeField] private string _readyStatus;
-        [SerializeField] private string _playingStatus;
-        [SerializeField] private string _wonStatus;
-        [SerializeField] private string _lostStatus;
+        [SerializeField] private string readyStatus;
+        [SerializeField] private string playingStatus;
+        [SerializeField] private string wonStatus;
+        [SerializeField] private string lostStatus;
 
         public event Action StartClicked;
 
-        public RoundView Round => _roundView;
+        public RoundView Round => roundView;
 
         private void Awake()
         {
-            _startButton.onClick.AddListener(() => StartClicked?.Invoke());
+            startButton.onClick.AddListener(() => StartClicked?.Invoke());
         }
 
         public void SetStartVisible(bool isVisible)
         {
-            _startButton.gameObject.SetActive(isVisible);
+            startButton.gameObject.SetActive(isVisible);
         }
 
         public void ShowReady()
         {
-            _statusText.text = _readyStatus;
+            statusText.text = readyStatus;
         }
 
         public void ShowPlaying()
         {
-            _statusText.text = _playingStatus;
+            statusText.text = playingStatus;
         }
 
         public void ShowWon()
         {
-            _statusText.text = _wonStatus;
+            statusText.text = wonStatus;
         }
 
         public void ShowLost()
         {
-            _statusText.text = _lostStatus;
+            statusText.text = lostStatus;
         }
     }
 }

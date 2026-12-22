@@ -352,21 +352,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2770926fc5d484d658c0396c868d7c4d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.TreasureHunt.ChestView
-  _button: {fileID: 4399110501990167940}
-  _background: {fileID: 5319944815261345382}
-  _label: {fileID: 5703512179649828677}
-  _progressBar: {fileID: 4179164358834534167}
-  _progressFill: {fileID: 8784099397983348022}
-  _closed:
+  button: {fileID: 4399110501990167940}
+  background: {fileID: 5319944815261345382}
+  label: {fileID: 5703512179649828677}
+  progressBar: {fileID: 4179164358834534167}
+  progressFill: {fileID: 8784099397983348022}
+  closed:
     Color: {r: 0.5411765, g: 0.3529412, b: 0.16862746, a: 1}
     Label: Closed
-  _opening:
+  opening:
     Color: {r: 0.49411765, g: 0.24705882, b: 0.76862746, a: 1}
     Label: Opening...
-  _openedEmpty:
+  openedEmpty:
     Color: {r: 0.33333334, g: 0.35686275, b: 0.4, a: 1}
     Label: Empty
-  _openedWithReward:
+  openedWithReward:
     Color: {r: 0.18039216, g: 0.49019608, b: 0.19607843, a: 1}
     Label: Reward!
 --- !u!1 &7272956239775222135

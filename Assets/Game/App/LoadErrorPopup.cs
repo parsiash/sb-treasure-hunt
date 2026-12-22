@@ -7,13 +7,13 @@ namespace Game.App
     /// <summary>Tells the player that the game couldn't load, and offers to try again.</summary>
     public sealed class LoadErrorPopup : MonoBehaviour
     {
-        [SerializeField] private Button _restartButton;
+        [SerializeField] private Button restartButton;
 
         public event Action RestartClicked;
 
         private void Awake()
         {
-            _restartButton.onClick.AddListener(() => RestartClicked?.Invoke());
+            restartButton.onClick.AddListener(() => RestartClicked?.Invoke());
         }
 
         public void Show()

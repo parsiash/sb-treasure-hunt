@@ -116,5 +116,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72292fe678d354dadbedf95347ca4e34, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Game.Economy.WalletHudView
-  _counterPrefab: {fileID: 5122146657608262171, guid: 7e0390814c77f40ab9850bfc833e2786, type: 3}
-  _counterRoot: {fileID: 762241221272013865}
+  counterPrefab: {fileID: 5122146657608262171, guid: 7e0390814c77f40ab9850bfc833e2786, type: 3}
+  counterRoot: {fileID: 762241221272013865}

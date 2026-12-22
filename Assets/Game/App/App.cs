@@ -13,10 +13,10 @@ namespace Game.App
     /// <summary>The composition root: creates everything the game needs, connects it, and cleans it up.</summary>
     public sealed class App : MonoBehaviour
     {
-        [SerializeField] private RectTransform _uiRoot;
-        [SerializeField] private LoadScreen _loadScreen;
-        [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
-        [SerializeField] private WalletHudView _walletHudViewPrefab;
+        [SerializeField] private RectTransform uiRoot;
+        [SerializeField] private LoadScreen loadScreen;
+        [SerializeField] private TreasureHuntMinigameView minigameViewPrefab;
+        [SerializeField] private WalletHudView walletHudViewPrefab;
 
         private WalletHudView _walletHudView;
         private WalletHudController _walletHudController;
@@ -25,7 +25,7 @@ namespace Game.App
 
         private void Start()
         {
-            _loadScreen.RestartClicked += Load;
+            loadScreen.RestartClicked += Load;
             Load();
         }
 
@@ -44,11 +44,11 @@ namespace Game.App
         private async UniTaskVoid LoadAsync(CancellationToken cancellationToken)
         {
             var logger = new UnityLogger();
-            _loadScreen.ShowLoading();
+            loadScreen.ShowLoading();
             try
             {
                 await LoadGameAsync(logger, cancellationToken);
-                _loadScreen.Hide();
+                loadScreen.Hide();
             }
             // Checks our own token, so only destroying App ends a load silently. A timeout, for example, is still a failure.
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -56,7 +56,7 @@ namespace Game.App
                 // The whole exception, since an unexpected one can't be traced from its message alone.
                 logger.Error($"Loading failed: {exception}");
                 Unload();
-                _loadScreen.ShowError();
+                loadScreen.ShowError();
             }
         }
 
@@ -79,11 +79,11 @@ namespace Game.App
             var treasureHuntSystem = new TreasureHuntSystem(treasureHuntConfig);
 
             // Wallet HUD
-            _walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
+            _walletHudView = Instantiate(walletHudViewPrefab, uiRoot);
             _walletHudController = new WalletHudController(walletSystem, resourceCatalog, _walletHudView);
 
             // Treasure hunt minigame
-            _minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
+            _minigameView = Instantiate(minigameViewPrefab, uiRoot);
             _treasureHuntController = new TreasureHuntController(
                 treasureHuntSystem,
                 treasureHuntConfig,

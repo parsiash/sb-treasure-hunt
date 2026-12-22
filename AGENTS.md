@@ -24,7 +24,7 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
   - `Tests/`: EditMode tests, compiled into `Tests.EditMode`
 - `Core/` holds only what features share, and `App/` the composition root and scene.
 - Naming and code style follow `.editorconfig`. Read it before writing code.
-- Serialized fields are `[SerializeField] private`.
+- Fields set in the Inspector are `[SerializeField] private` and `camelCase`, without the underscore that other private fields have.
 - Keep one `MonoBehaviour` or `ScriptableObject` per file, with the file named after the class.
 - Tunable values belong in config assets, not in code.
 - **Comments are brief** and make the code easier to understand, without restating it:

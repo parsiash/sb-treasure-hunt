@@ -7,29 +7,29 @@ namespace Game.App
     /// <summary>Covers the time before the game is ready: shows that it is loading, or that loading failed.</summary>
     public sealed class LoadScreen : MonoBehaviour
     {
-        [SerializeField] private TMP_Text _loadingText;
-        [SerializeField] private LoadErrorPopup _errorPopup;
+        [SerializeField] private TMP_Text loadingText;
+        [SerializeField] private LoadErrorPopup errorPopup;
 
         public event Action RestartClicked;
 
         private void Awake()
         {
-            _errorPopup.RestartClicked += () => RestartClicked?.Invoke();
+            errorPopup.RestartClicked += () => RestartClicked?.Invoke();
         }
 
         public void ShowLoading()
         {
             gameObject.SetActive(true);
-            _loadingText.gameObject.SetActive(true);
-            _errorPopup.Hide();
+            loadingText.gameObject.SetActive(true);
+            errorPopup.Hide();
         }
 
         /// <summary>Replaces the loading text with the error popup, which offers a restart.</summary>
         public void ShowError()
         {
             gameObject.SetActive(true);
-            _loadingText.gameObject.SetActive(false);
-            _errorPopup.Show();
+            loadingText.gameObject.SetActive(false);
+            errorPopup.Show();
         }
 
         public void Hide()

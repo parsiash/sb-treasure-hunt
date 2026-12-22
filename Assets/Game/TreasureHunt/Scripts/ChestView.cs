@@ -15,17 +15,17 @@ namespace Game.TreasureHunt
             public string Label;
         }
 
-        [SerializeField] private Button _button;
-        [SerializeField] private Image _background;
-        [SerializeField] private TMP_Text _label;
-        [SerializeField] private GameObject _progressBar;
-        [SerializeField] private Image _progressFill;
+        [SerializeField] private Button button;
+        [SerializeField] private Image background;
+        [SerializeField] private TMP_Text label;
+        [SerializeField] private GameObject progressBar;
+        [SerializeField] private Image progressFill;
 
         [Header("Looks")]
-        [SerializeField] private Look _closed;
-        [SerializeField] private Look _opening;
-        [SerializeField] private Look _openedEmpty;
-        [SerializeField] private Look _openedWithReward;
+        [SerializeField] private Look closed;
+        [SerializeField] private Look opening;
+        [SerializeField] private Look openedEmpty;
+        [SerializeField] private Look openedWithReward;
 
         private int _index;
 
@@ -34,7 +34,7 @@ namespace Game.TreasureHunt
 
         private void Awake()
         {
-            _button.onClick.AddListener(() => Clicked?.Invoke(_index));
+            button.onClick.AddListener(() => Clicked?.Invoke(_index));
         }
 
         /// <summary>Sets which chest of the round this view shows. Call once, right after creating it.</summary>
@@ -45,32 +45,32 @@ namespace Game.TreasureHunt
 
         public void ShowClosed()
         {
-            Show(_closed);
+            Show(closed);
         }
 
         /// <summary>Shows the chest as opening, with an empty bar. Call once, then move the bar with <see cref="SetOpeningProgress"/>.</summary>
         public void ShowOpening()
         {
-            Show(_opening, showProgress: true);
+            Show(opening, showProgress: true);
             SetOpeningProgress(0f);
         }
 
         /// <summary>Moves only the bar. Progress goes from 0 to 1.</summary>
         public void SetOpeningProgress(float progress)
         {
-            _progressFill.fillAmount = progress;
+            progressFill.fillAmount = progress;
         }
 
         public void ShowOpened(bool hasReward)
         {
-            Show(hasReward ? _openedWithReward : _openedEmpty);
+            Show(hasReward ? openedWithReward : openedEmpty);
         }
 
         private void Show(Look look, bool showProgress = false)
         {
-            _background.color = look.Color;
-            _label.text = look.Label;
-            _progressBar.SetActive(showProgress);
+            background.color = look.Color;
+            label.text = look.Label;
+            progressBar.SetActive(showProgress);
         }
     }
 }
