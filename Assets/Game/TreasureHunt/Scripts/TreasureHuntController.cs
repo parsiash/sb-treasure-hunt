@@ -78,6 +78,8 @@ namespace Game.TreasureHunt
             _view.Round.Chests[chestIndex].ShowOpening();
 
             _openingCancellation = new CancellationTokenSource();
+
+            // Forget marks this as deliberately not awaited: the click handler returns now, and the token ends the opening.
             CompleteOpeningAsync(chestIndex, _openingCancellation.Token).Forget();
         }
 
