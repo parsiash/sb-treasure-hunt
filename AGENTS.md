@@ -42,6 +42,11 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 - Keep commits small: at least one per step.
 - Commit messages are a single concise line. Add a body only in exceptional cases where it's truly necessary.
 
+## Pull requests
+
+- Reply to every PR comment: with the commit hash if it led to a fix, otherwise with a response or the reasoning for not changing anything.
+- When a new commit makes the PR's title or description outdated, update them too.
+
 ## Testing
 
 - Focus on what matters: the main functionality, and critical or likely regressions that should be caught early when code changes (rule ordering, boundaries, repeated or stale input).
