@@ -175,7 +175,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
 
 3. **Controller and views: first playable**
-   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". All chest and round states are on screen and clearly distinguishable.
+   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". Until the config asset and service exist, `App` creates the config in code. All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
    The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. After this step, all the gameplay the brief asks for is done.
