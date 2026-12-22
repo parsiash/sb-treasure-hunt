@@ -71,8 +71,9 @@ Rules:
 | `ITime` | Current UTC time for controllers, as a `DateTime` | `SystemTime`, which reads the device clock (`DateTime.UtcNow`). Nothing else reads it directly, so another source, such as server time, only needs a new implementation |
 
 - **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in `Game.Logic`. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
-- **Each feature owns its config assets.** They sit in the feature's own `Resources/Configs/` folder, each named after its config class. No central object references them, and the service knows no feature types: the config ScriptableObjects only share a small base type in `Core`.
+- **Each feature owns its config assets.** They sit in the feature's own `Resources/Configs/` folder, each named after its config class. No central object references them, and the service knows no feature types: the config ScriptableObjects only share a small base type in `Core`, `ConfigAsset<T>`, which creates the plain class.
 - **Config class names must be unique across features,** because Unity merges all `Resources` folders into one path space. A missing or misnamed file counts as a failed load (§2.7).
+- **A failed load throws.** `LoadAsync` never returns null: it throws a `ConfigLoadException` that names the config, its path and the reason. Only `App` catches it. Cancelling is not a failure, and stays silent.
 - **Server-driven config later** means a second `IConfigService` implementation that returns the same plain classes. Nothing else changes.
 - **The logic can't use these services.** They live in the `Game` assembly, which `Game.Logic` doesn't reference. The logic takes config and `now` as values and returns explicit results. Controllers and `App` do the logging.
 
@@ -132,7 +133,8 @@ stateDiagram-v2
 
 - **Rewards persist across rounds within a session.** This is how I read the brief's "persist across rounds". Nothing is saved to disk, and the README says so.
 - **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
-- **Config validation:** `[Min]`/`[Range]` attributes on the ScriptableObject cover the numbers. One startup check, `RewardTable.IsValid`, covers the reward table: it is not empty, every entry has 0 < min ≤ max, and every resource id exists in the catalog. It is plain logic, so it also covers configs that don't come from an asset. M ≥ N is valid and simply means a guaranteed win.
+- **Config validation:** each config class checks its own values in its constructor and throws if they are invalid, so an invalid config object can't exist, wherever it comes from. `TreasureHuntConfig` needs at least 1 chest, at least 1 attempt and a duration that isn't negative. `RewardTable` can't be empty, every entry has 0 < min ≤ max, and `ResourceCatalog` has no duplicate ids. The one rule that spans both configs, that every reward's resource is in the catalog, is `RewardTable.EnsureResourcesExist`, which `App` calls after loading. `[Min]` attributes on the ScriptableObject only help while editing. M ≥ N is valid and simply means a guaranteed win.
+- **Exceptions are only for broken config.** Gameplay operations, where failing is normal, return a `LogicOperationResult`.
 - **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays hidden, and the details go to `ILogger`. There is no separate error panel.
 
 ---
@@ -183,10 +185,10 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
 
 3. **Controller and views: first playable**
-   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". Until the config asset and service exist, `App` creates the config in code. All chest and round states are on screen and clearly distinguishable.
+   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
-   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. Until the config service from step 3 exists, `App` creates the catalog and reward table in code too. After this step, all the gameplay the brief asks for is done.
+   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. After this step, all the gameplay the brief asks for is done.
 
 5. **Edge-case pass by hand**
    Rapid clicks, switching chests mid-opening, clicking an opened chest mid-opening, leaving play mode mid-opening, M ≥ N, T = 0, a missing config file, and a broken reward table (empty, min above max, unknown resource id).
