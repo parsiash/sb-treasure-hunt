@@ -23,26 +23,35 @@ namespace Game.TreasureHunt
         /// <summary>Replaces any chests from the previous round with new, closed ones.</summary>
         public void ShowRound(int chestCount)
         {
-            foreach (ChestView chest in _chests)
-            {
-                Destroy(chest.gameObject);
-            }
-
-            _chests.Clear();
+            ClearChests();
 
             for (int i = 0; i < chestCount; i++)
             {
-                int chestIndex = i;
-                ChestView chest = Instantiate(_chestPrefab, _chestRoot);
-                chest.Clicked += () => ChestClicked?.Invoke(chestIndex);
-                chest.ShowClosed();
-                _chests.Add(chest);
+                _chests.Add(CreateChest(i));
             }
         }
 
         public void ShowAttempts(int attemptsLeft, int attemptCount)
         {
             _attemptsText.text = string.Format(_attemptsFormat, attemptsLeft, attemptCount);
+        }
+
+        private void ClearChests()
+        {
+            foreach (ChestView chest in _chests)
+            {
+                Destroy(chest.gameObject);
+            }
+
+            _chests.Clear();
+        }
+
+        private ChestView CreateChest(int index)
+        {
+            ChestView chest = Instantiate(_chestPrefab, _chestRoot);
+            chest.Clicked += () => ChestClicked?.Invoke(index);
+            chest.ShowClosed();
+            return chest;
         }
     }
 }
