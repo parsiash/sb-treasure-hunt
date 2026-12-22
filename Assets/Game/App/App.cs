@@ -27,11 +27,15 @@ namespace Game.App
 
         private async UniTaskVoid StartAsync(CancellationToken cancellationToken)
         {
+            // Core services
             var logger = new UnityLogger();
+            var time = new SystemTime();
             var configService = new ResourcesConfigService();
-            // Created first, so the player sees its loading status, or that the config is invalid.
+
+            // Minigame view, created before loading so it can show the loading and invalid config statuses
             TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
 
+            // Configs, which the systems need
             ResourceCatalog catalog;
             TreasureHuntConfig config;
             try
@@ -48,13 +52,16 @@ namespace Game.App
                 return;
             }
 
-            var time = new SystemTime();
+            // Core systems
             var walletSystem = new WalletSystem(catalog);
             var rewardSystem = new RewardSystem(walletSystem);
             var treasureHuntSystem = new TreasureHuntSystem(config);
 
+            // Wallet HUD
             WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
             _walletHudController = new WalletHudController(walletSystem, catalog, walletHudView);
+
+            // Treasure hunt minigame, last because it makes the game playable
             _treasureHuntController = new TreasureHuntController(
                 treasureHuntSystem,
                 config,
