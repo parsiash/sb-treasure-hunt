@@ -1,9 +1,10 @@
+using System;
 using Game.Core;
 
 namespace Game.TreasureHunt
 {
     /// <summary>
-    /// The rules of the minigame. Synchronous and deterministic: the seed and the current time are passed in.
+    /// The rules of the minigame. Synchronous and deterministic: the seed and the current UTC time are passed in.
     /// </summary>
     public sealed class TreasureHuntSystem
     {
@@ -47,9 +48,10 @@ namespace Game.TreasureHunt
         }
 
         /// <summary>
-        /// Starts opening a closed chest. If another chest is opening, it closes again without using an attempt.
+        /// Starts opening a closed chest. Only one chest can be opening at a time, so any other opening chest
+        /// closes again without using an attempt.
         /// </summary>
-        public LogicOperationResult BeginOpening(int chestIndex, double now)
+        public LogicOperationResult BeginOpening(int chestIndex, DateTime now)
         {
             LogicOperationResult canBegin = CanBeginOpening(chestIndex);
             if (!canBegin.IsSuccess)
@@ -57,36 +59,37 @@ namespace Game.TreasureHunt
                 return canBegin;
             }
 
-            if (Model.OpeningChestIndex.HasValue)
-            {
-                Model.Chests[Model.OpeningChestIndex.Value].State = ChestState.Closed;
-            }
+            CancelOpenings();
 
-            Model.Chests[chestIndex].State = ChestState.Opening;
-            Model.OpeningChestIndex = chestIndex;
-            Model.OpeningStartedAt = now;
+            ChestModel chest = Model.Chests[chestIndex];
+            chest.State = ChestState.Opening;
+            chest.OpeningStartedAt = now;
             return LogicOperationResult.Success();
         }
 
         /// <summary>
-        /// Completes the current opening once its duration has passed. This uses an attempt, win or not,
+        /// Completes a chest's opening once its duration has passed. This uses an attempt, win or not,
         /// and ends the round on a win or when no attempts are left.
         /// </summary>
-        public LogicOperationResult CompleteOpening(double now)
+        public LogicOperationResult CompleteOpening(int chestIndex, DateTime now)
         {
-            if (!Model.OpeningChestIndex.HasValue)
+            if (Model.Phase != RoundPhase.Playing)
             {
-                return LogicOperationResult.Fail("No chest is being opened.");
+                return LogicOperationResult.Fail("No round is being played.");
             }
 
-            if (now < Model.OpeningStartedAt + _config.OpeningDurationSeconds)
+            ChestModel chest = Model.Chests[chestIndex];
+            if (chest.State != ChestState.Opening)
+            {
+                return LogicOperationResult.Fail($"Chest {chestIndex} is not being opened.");
+            }
+
+            if (now < chest.OpeningEndsAt)
             {
                 return LogicOperationResult.Fail("The opening duration has not passed yet.");
             }
 
-            ChestModel chest = Model.Chests[Model.OpeningChestIndex.Value];
             chest.State = ChestState.Opened;
-            Model.OpeningChestIndex = null;
             Model.AttemptsLeft--;
 
             if (chest.HasReward)
@@ -101,13 +104,24 @@ namespace Game.TreasureHunt
             return LogicOperationResult.Success();
         }
 
+        private void CancelOpenings()
+        {
+            foreach (ChestModel chest in Model.Chests)
+            {
+                if (chest.State == ChestState.Opening)
+                {
+                    chest.State = ChestState.Closed;
+                }
+            }
+        }
+
         private ChestModel[] CreateChests(IRandom random)
         {
             int rewardChestIndex = random.Range(0, _config.ChestCount);
             var chests = new ChestModel[_config.ChestCount];
             for (int i = 0; i < chests.Length; i++)
             {
-                chests[i] = new ChestModel(hasReward: i == rewardChestIndex);
+                chests[i] = new ChestModel(i == rewardChestIndex, _config.OpeningDuration);
             }
 
             return chests;

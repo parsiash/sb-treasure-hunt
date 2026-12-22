@@ -66,7 +66,7 @@ Rules:
 |---|---|---|
 | `IConfigService` | Loads a config by type: `UniTask<T> LoadAsync<T>(CancellationToken)` | `ResourcesConfigService`, which loads `Configs/{typeof(T).Name}` from Unity's `Resources` folders |
 | `ILogger` | Info, warning and error messages | `UnityLogger`, a thin wrapper over `Debug.Log` |
-| `ITime` (optional) | Current time for the controller, in `double` seconds | `Time.realtimeSinceStartupAsDouble`. Only added if controller tests are written; otherwise the controller reads that clock directly |
+| `ITime` (optional) | Current UTC time for the controller, as a `DateTime` | `DateTime.UtcNow`. Only added if controller tests are written; otherwise the controller reads that clock directly |
 
 - **Configs are pure data.** `TreasureHuntConfig` (N, M, T and the reward table) and `ResourceCatalog` are plain C# classes in `Game.Logic`. Each has a ScriptableObject that only wraps it for authoring: it has the Inspector fields and their validation attributes, and maps them to the plain class.
 - **Each feature owns its config assets.** They sit in the feature's own `Resources/Configs/` folder, each named after its config class. No central object references them, and the service knows no feature types: the config ScriptableObjects only share a small base type in `Core`.
@@ -86,17 +86,18 @@ Rules:
 ### 2.5 Treasure Hunt Minigame
 
 **Logic (pure, deterministic, sync)**
-- State: the round phase (Idle / Playing / Won / Lost), one `ChestModel` per chest (its state, Closed / Opening / Opened, and whether it has a reward), `OpeningStartedAt` (`double` seconds) for the chest being opened, attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`.
-- System operations: `StartRound(seed)`, `BeginOpening(chest, now)`, `CompleteOpening(now)`, with `now` in `double` seconds. Each one validates its preconditions and returns a `LogicOperationResult` (success or failure, with an optional error message). A failure changes nothing, and the outcome of a success is read from the model. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
+- State: the round phase (Idle / Playing / Won / Lost), one `ChestModel` per chest, attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`.
+- `ChestModel` holds everything about one chest: its state (Closed / Opening / Opened), whether it has a reward, and its opening's start time (`DateTime`) and duration (`TimeSpan`). It knows nothing about other chests; opening only one at a time is the system's rule.
+- System operations: `StartRound(seed)`, `BeginOpening(chest, now)`, `CompleteOpening(chest, now)`, with `now` as a UTC `DateTime`. Each one validates its preconditions and returns a `LogicOperationResult` (success or failure, with an optional error message). A failure changes nothing, and the outcome of a success is read from the model. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
 - Every completed opening uses an attempt, including the winning one. The round is lost when the attempts run out without finding the winning chest.
 - **The logic owns cancellation.** If another chest is opening, `BeginOpening` returns it to Closed itself and uses no attempt. The brief's most important rule is therefore covered by logic tests.
-- **The logic owns the opening duration.** `CompleteOpening(now)` refuses to complete before `OpeningStartedAt + T`. The rule holds no matter who calls it or when, and it can be tested with plain timestamps.
+- **The logic owns the opening duration.** `CompleteOpening(chest, now)` refuses to complete before the chest's `OpeningEndsAt` (start + T). The rule holds no matter who calls it or when, and it can be tested with plain timestamps.
 - At round start, an `IRandom` seeded per round picks the winning chest and rolls the reward, so rounds are reproducible and tests are deterministic.
 
 **Controller (async coordination)**
 - Turns view input into logic calls and logic results into view updates.
 - Only schedules the completion call, using a per-opening `CancellationTokenSource` linked to the controller's lifetime token. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
-- **One clock for everything.** Both `now` and the wait use Unity's realtime clock (`Time.realtimeSinceStartupAsDouble`). The wait checks that clock each frame with `UniTask.WaitUntil` until `OpeningStartedAt + T`, then calls `CompleteOpening(now)`. `UniTask.Delay` is not used, since it runs on its own timer.
+- **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `DateTime.UtcNow`. The wait checks that clock each frame with `UniTask.WaitUntil` until the chest's `OpeningEndsAt`, then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
 - On a win it calls `WalletSystem.Add(reward)` once.
 - `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
 
