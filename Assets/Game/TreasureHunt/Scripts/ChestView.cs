@@ -27,12 +27,12 @@ namespace Game.TreasureHunt
         [SerializeField] private Look _openedEmpty;
         [SerializeField] private Look _openedWithReward;
 
-        /// <summary>Raised on every click, whatever the chest is showing.</summary>
-        public event Action Clicked;
+        /// <summary>Raised with this chest on every click, whatever it is showing.</summary>
+        public event Action<ChestView> Clicked;
 
         private void Awake()
         {
-            _button.onClick.AddListener(() => Clicked?.Invoke());
+            _button.onClick.AddListener(() => Clicked?.Invoke(this));
         }
 
         public void ShowClosed()
