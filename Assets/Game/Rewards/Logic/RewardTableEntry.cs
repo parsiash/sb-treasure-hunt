@@ -1,4 +1,4 @@
-namespace Game.TreasureHunt
+namespace Game.Rewards
 {
     /// <summary>One possible reward: a resource and the range its amount is picked from, both ends included.</summary>
     public sealed class RewardTableEntry

@@ -1,6 +1,6 @@
 using System;
 using Game.Core;
-using Game.Economy;
+using Game.Rewards;
 
 namespace Game.TreasureHunt
 {
@@ -29,7 +29,7 @@ namespace Game.TreasureHunt
 
             var random = new SeededRandom(seed);
             ChestModel[] chests = CreateChests(random);
-            Resource reward = _config.RewardTable.Roll(random);
+            IReward reward = _config.RewardTable.Roll(random);
             Model = new TreasureHuntModel(seed, chests, reward, _config.AttemptCount);
             return LogicOperationResult.Success();
         }

@@ -3,7 +3,7 @@ using Game.Core;
 using Game.Economy;
 using NUnit.Framework;
 
-namespace Game.TreasureHunt.Tests
+namespace Game.Rewards.Tests
 {
     /// <summary>Covers rolling rewards and rejecting tables that could give a broken one.</summary>
     public sealed class RewardTableTests
@@ -24,7 +24,7 @@ namespace Game.TreasureHunt.Tests
             var table = new RewardTable(new[] { new RewardTableEntry(Coins, 1, 3), new RewardTableEntry(Gems, 5, 5) });
             var random = new SeededRandom(1234);
 
-            var rewards = Enumerable.Range(0, 200).Select(_ => table.Roll(random)).Distinct();
+            var rewards = Enumerable.Range(0, 200).Select(_ => ((ResourceReward)table.Roll(random)).Resource).Distinct();
 
             Assert.That(rewards, Is.EquivalentTo(new[]
             {
@@ -48,7 +48,7 @@ namespace Game.TreasureHunt.Tests
             Assert.That(errorMessage, isValid ? Is.Null : Is.Not.Empty);
         }
 
-        /// <summary>A round always needs a reward to give.</summary>
+        /// <summary>A roll always needs something to pick.</summary>
         [Test]
         public void IsValid_EmptyTable_IsRejected()
         {

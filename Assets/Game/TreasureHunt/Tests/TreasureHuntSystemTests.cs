@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Economy;
+using Game.Rewards;
 using NUnit.Framework;
 
 namespace Game.TreasureHunt.Tests
@@ -35,12 +36,12 @@ namespace Game.TreasureHunt.Tests
             {
                 StartRound(attempts: 3, seed: seed);
                 int firstRewardChest = RewardChest();
-                Resource firstReward = Model.Reward;
+                Resource firstReward = RewardResource();
 
                 StartRound(attempts: 3, seed: seed);
 
                 Assert.That(RewardChest(), Is.EqualTo(firstRewardChest));
-                Assert.That(Model.Reward, Is.EqualTo(firstReward));
+                Assert.That(RewardResource(), Is.EqualTo(firstReward));
             }
         }
 
@@ -184,6 +185,11 @@ namespace Game.TreasureHunt.Tests
         private static DateTime At(int seconds)
         {
             return Start + TimeSpan.FromSeconds(seconds);
+        }
+
+        private Resource RewardResource()
+        {
+            return ((ResourceReward)Model.Reward).Resource;
         }
 
         private int RewardChest()

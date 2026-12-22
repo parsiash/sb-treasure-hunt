@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Core;
-using Game.Economy;
+using Game.Rewards;
 
 namespace Game.TreasureHunt
 {
@@ -13,7 +13,7 @@ namespace Game.TreasureHunt
     {
         private readonly TreasureHuntSystem _system;
         private readonly TreasureHuntConfig _config;
-        private readonly WalletSystem _wallet;
+        private readonly RewardSystem _rewardSystem;
         private readonly TreasureHuntMinigameView _view;
         private readonly ITime _time;
 
@@ -22,13 +22,13 @@ namespace Game.TreasureHunt
         public TreasureHuntController(
             TreasureHuntSystem system,
             TreasureHuntConfig config,
-            WalletSystem wallet,
+            RewardSystem rewardSystem,
             TreasureHuntMinigameView view,
             ITime time)
         {
             _system = system;
             _config = config;
-            _wallet = wallet;
+            _rewardSystem = rewardSystem;
             _view = view;
             _time = time;
 
@@ -111,10 +111,10 @@ namespace Game.TreasureHunt
             chestView.ShowOpened(chest.HasReward);
             ShowAttempts();
 
-            // This opening ended the round, so the win is seen, and the reward added, only once.
+            // This opening ended the round, so the win is seen, and the reward given, only once.
             if (_system.Model.Phase == RoundPhase.Won)
             {
-                _wallet.Add(_system.Model.Reward);
+                _rewardSystem.Grant(_system.Model.Reward);
             }
 
             if (_system.Model.Phase != RoundPhase.Playing)

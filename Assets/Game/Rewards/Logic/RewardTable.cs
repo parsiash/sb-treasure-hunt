@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Economy;
 
-namespace Game.TreasureHunt
+namespace Game.Rewards
 {
-    /// <summary>The rewards a round can give. Plain data, so it can come from an asset or a server.</summary>
+    /// <summary>The possible rewards to pick from. Plain data, so it can come from an asset or a server.</summary>
     public sealed class RewardTable
     {
         public IReadOnlyList<RewardTableEntry> Entries { get; }
@@ -15,10 +15,11 @@ namespace Game.TreasureHunt
         }
 
         /// <summary>Picks an entry, each equally likely, then an amount in its range. Needs a valid table.</summary>
-        public Resource Roll(IRandom random)
+        public IReward Roll(IRandom random)
         {
             RewardTableEntry entry = Entries[random.Range(0, Entries.Count)];
-            return new Resource(entry.ResourceId, random.Range(entry.MinAmount, entry.MaxAmount + 1));
+            int amount = random.Range(entry.MinAmount, entry.MaxAmount + 1);
+            return new ResourceReward(new Resource(entry.ResourceId, amount));
         }
 
         /// <summary>Checks that every possible roll can be added to a wallet using this catalog.</summary>

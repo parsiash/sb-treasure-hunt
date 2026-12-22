@@ -34,7 +34,7 @@ Controllers are where the client's actual behavior lives. Views know nothing abo
 
 ### 2.2 Modules & Dependencies
 
-There are three assemblies: `Game.Logic` (no engine references), `Game` (the Unity side) and `Tests.EditMode`. Code is grouped by feature: `TreasureHunt` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
+There are three assemblies: `Game.Logic` (no engine references), `Game` (the Unity side) and `Tests.EditMode`. Code is grouped by feature: `TreasureHunt`, `Rewards` and `Economy` each have their own namespace and folder, and a small `Core` holds the shared services and types, such as `IConfigService`, `ILogger` and `IRandom` (left out of the diagram, since any module can use it).
 
 ```mermaid
 graph TD
@@ -47,18 +47,20 @@ graph TD
 
     subgraph Game.Logic
         THL[TreasureHunt<br/>round rules · config]
+        RWL[Rewards<br/>reward types · reward table · granting]
         ECL[Economy<br/>wallet · resource catalog]
     end
 
     App --> TH & EC
-    TH --> THL & ECL
+    TH --> THL & RWL
     EC --> ECL
-    THL --> ECL
+    THL --> RWL
+    RWL --> ECL
 ```
 
 Rules:
 - `Game.Logic` never references `Game`. The compiler enforces this.
-- `Economy` never references `TreasureHunt`, `Core` references no feature, and nothing references `App`. This holds at namespace level, by convention.
+- Features depend one way: `TreasureHunt` → `Rewards` → `Economy`. The minigame gives rewards without knowing about the wallet. `Core` references no feature, and nothing references `App`. This holds at namespace level, by convention.
 
 ### 2.3 Core Services
 
@@ -74,14 +76,17 @@ Rules:
 - **Server-driven config later** means a second `IConfigService` implementation that returns the same plain classes. Nothing else changes.
 - **The logic can't use these services.** They live in the `Game` assembly, which `Game.Logic` doesn't reference. The logic takes config and `now` as values and returns explicit results. Controllers and `App` do the logging.
 
-### 2.4 Economy
+### 2.4 Economy and Rewards
 
 - **Resource catalog:** the list of resources in the game, each with an id and a display name. For now: Coins and Gems. The wallet and the HUD both read it.
 - **Wallet:** `WalletModel` is a `Dictionary<string, long>` of resource id → amount. It starts with every catalog entry at 0, so the HUD shows both counters before any reward. `WalletSystem` is the only thing that changes it, and raises `Changed` with the resource id when it does. `Add` rejects unknown resources and amounts that aren't positive.
-- **Reward table:** part of `TreasureHuntConfig`. Each entry has a resource id and a min and max amount. A roll picks an entry with equal probability, then an amount in its range, and produces a `Resource` (id + amount).
 - **Wallet HUD:** `WalletHudController` builds one counter per catalog entry and updates only the changed one on `Changed`.
+- **Rewards:** `IReward` is anything the player can be given. The only type for now is `ResourceReward`, which holds a `Resource` (id + amount). `RewardSystem.Grant(reward)` gives it to the player, and is the only place that knows where each type ends up. It has no state of its own.
+- **Reward table:** a `Rewards` type, used by `TreasureHuntConfig`. Each entry has a resource id and a min and max amount. A roll picks an entry with equal probability, then an amount in its range, and returns an `IReward`.
 
-**To add a new reward type:** add one entry to the catalog and one to the reward table. No code changes.
+**To add a new resource as a reward:** add one entry to the catalog and one to the reward table. No code changes.
+
+**To add another kind of reward,** such as an item: add an `IReward` type, a case in `RewardSystem.Grant`, and a way to put it in the reward table. The minigame doesn't change.
 
 ### 2.5 Treasure Hunt Minigame
 
@@ -98,7 +103,7 @@ Rules:
 - Turns view input into logic calls, and updates only the parts of the view that each one changed: starting an opening touches the new chest and the one it cancelled, and completing it touches that chest, the attempts and, if the round ended, the status and Start button. There is no full refresh, so views can animate their own state changes without being reset.
 - Only schedules the completion call, using one `CancellationTokenSource` per opening. When the player selects another chest that can be opened, the controller cancels its current token first, then calls `BeginOpening` for the new chest. A cancelled wait never reaches `CompleteOpening`.
 - **One clock for everything.** Points in time are always a UTC `DateTime` and durations a `TimeSpan`. Both `now` and the wait use `ITime`. The wait checks that clock each frame (`UniTask.Yield`), moving the progress bar, until the chest's `OpeningEndsAt`. It then calls `CompleteOpening(chest, now)`. `UniTask.Delay` is not used, since it runs on its own timer.
-- On a win it calls `WalletSystem.Add(reward)` once.
+- On a win it calls `RewardSystem.Grant(reward)` once.
 - `Dispose` cancels any pending opening and unsubscribes from view events. The opening is the controller's only async work, so it needs no separate lifetime token.
 
 **View**
@@ -145,12 +150,15 @@ Assets/
     │   ├── Scripts/             config service, config asset base type, ILogger, ITime
     │   └── Tests/               Tests.EditMode.asmdef
     ├── TreasureHunt/
-    │   ├── Logic/               → Game.Logic: round state, system, config, reward table
+    │   ├── Logic/               → Game.Logic: round state, system, config
     │   ├── Scripts/             controller, views, config ScriptableObject
     │   ├── Resources/Configs/   TreasureHuntConfig.asset
     │   ├── Prefabs/             minigame, round and chest prefabs
     │   ├── Sprites/             plain sprite for the progress bar
     │   └── Tests/               → Tests.EditMode: round rules
+    ├── Rewards/
+    │   ├── Logic/               → Game.Logic: reward types, reward table, reward system
+    │   └── Tests/               → Tests.EditMode: rolling and granting
     └── Economy/
         ├── Logic/               → Game.Logic: resource, catalog, wallet
         ├── Scripts/             wallet HUD, catalog ScriptableObject
@@ -178,7 +186,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". Until the config asset and service exist, `App` creates the config in code. All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
-   The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. Until the config service from step 3 exists, `App` creates the catalog and reward table in code too, and logs a failed check with `Debug.LogError`. After this step, all the gameplay the brief asks for is done.
+   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. Until the config service from step 3 exists, `App` creates the catalog and reward table in code too, and logs a failed check with `Debug.LogError`. After this step, all the gameplay the brief asks for is done.
 
 5. **Edge-case pass by hand**
    Rapid clicks, switching chests mid-opening, clicking an opened chest mid-opening, leaving play mode mid-opening, M ≥ N, T = 0, a missing config file, and a broken reward table (empty, min above max, unknown resource id).
@@ -209,7 +217,7 @@ If time runs out, the one optional piece goes: controller tests.
 - **Lifetimes:** a loader and scope for loading and unloading the minigame at runtime.
 - **DI framework:** VContainer scopes replacing the manual wiring in `App`.
 - **Reward weights:** a weight per reward table entry, for uneven odds.
-- **Non-resource rewards:** items and similar, through `IReward` plus a granter per type.
+- **Non-resource rewards:** items and similar, as new `IReward` types, with reward table entries that can describe them. If `RewardSystem.Grant` grows too big, split it into a granter per type.
 - **More tests:** controller tests (if cut) and PlayMode tests.
 - **Presentation:** richer visuals and HUD flows, such as fly-to animations.
 - **Command-based simulation:** turn the logic's operations into commands for replay or server validation.

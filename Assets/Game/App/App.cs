@@ -1,6 +1,7 @@
 using System;
 using Game.Core;
 using Game.Economy;
+using Game.Rewards;
 using Game.TreasureHunt;
 using UnityEngine;
 
@@ -35,7 +36,7 @@ namespace Game.App
             _treasureHuntController = new TreasureHuntController(
                 new TreasureHuntSystem(config),
                 config,
-                wallet,
+                new RewardSystem(wallet),
                 minigameView,
                 new SystemTime());
         }

@@ -1,4 +1,5 @@
 using System;
+using Game.Rewards;
 
 namespace Game.TreasureHunt
 {
