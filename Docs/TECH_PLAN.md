@@ -86,7 +86,7 @@ Rules:
 ### 2.5 Treasure Hunt Minigame
 
 **Logic (pure, deterministic, sync)**
-- State: the round phase (Idle / Playing / Won / Lost), one `ChestModel` per chest (its state, Closed / Opening / Opened, and whether it has a reward), `OpeningStartedAt` (`double` seconds) for the chest being opened, attempts left, the round's reward and the round seed.
+- State: the round phase (Idle / Playing / Won / Lost), one `ChestModel` per chest (its state, Closed / Opening / Opened, and whether it has a reward), `OpeningStartedAt` (`double` seconds) for the chest being opened, attempts left, the round's reward and the round seed. `StartRound` creates a new model for each round, and the system exposes the current one as `Model`.
 - System operations: `StartRound(seed)`, `BeginOpening(chest, now)`, `CompleteOpening(now)`, with `now` in `double` seconds. Each one validates its preconditions and returns a `LogicOperationResult` (success or failure, with an optional error message). A failure changes nothing, and the outcome of a success is read from the model. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
 - Every completed opening uses an attempt, including the winning one. The round is lost when the attempts run out without finding the winning chest.
 - **The logic owns cancellation.** If another chest is opening, `BeginOpening` returns it to Closed itself and uses no attempt. The brief's most important rule is therefore covered by logic tests.

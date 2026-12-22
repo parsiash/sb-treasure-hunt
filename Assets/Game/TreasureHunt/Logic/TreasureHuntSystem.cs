@@ -7,42 +7,38 @@ namespace Game.TreasureHunt
     /// </summary>
     public sealed class TreasureHuntSystem
     {
-        private readonly TreasureHuntModel _model;
         private readonly TreasureHuntConfig _config;
 
-        public TreasureHuntSystem(TreasureHuntModel model, TreasureHuntConfig config)
+        /// <summary>The current round. Each new round replaces it, so don't hold on to it across rounds.</summary>
+        public TreasureHuntModel Model { get; private set; }
+
+        public TreasureHuntSystem(TreasureHuntConfig config)
         {
-            _model = model;
             _config = config;
+            Model = new TreasureHuntModel();
         }
 
         /// <summary>Starts a new round. Fails if one is already being played.</summary>
         public LogicOperationResult StartRound(int seed)
         {
-            if (_model.Phase == RoundPhase.Playing)
+            if (Model.Phase == RoundPhase.Playing)
             {
                 return LogicOperationResult.Fail("A round is already being played.");
             }
 
-            IRandom random = new SeededRandom(seed);
-
-            _model.Seed = seed;
-            _model.Chests = CreateChests(random);
-            _model.AttemptsLeft = _config.AttemptCount;
-            _model.OpeningChestIndex = null;
-            _model.Phase = RoundPhase.Playing;
+            Model = new TreasureHuntModel(seed, CreateChests(new SeededRandom(seed)), _config.AttemptCount);
             return LogicOperationResult.Success();
         }
 
         /// <summary>Checks whether <see cref="BeginOpening"/> would succeed, without changing anything.</summary>
         public LogicOperationResult CanBeginOpening(int chestIndex)
         {
-            if (_model.Phase != RoundPhase.Playing)
+            if (Model.Phase != RoundPhase.Playing)
             {
                 return LogicOperationResult.Fail("No round is being played.");
             }
 
-            if (_model.Chests[chestIndex].State != ChestState.Closed)
+            if (Model.Chests[chestIndex].State != ChestState.Closed)
             {
                 return LogicOperationResult.Fail($"Chest {chestIndex} is not closed.");
             }
@@ -61,14 +57,14 @@ namespace Game.TreasureHunt
                 return canBegin;
             }
 
-            if (_model.OpeningChestIndex.HasValue)
+            if (Model.OpeningChestIndex.HasValue)
             {
-                _model.Chests[_model.OpeningChestIndex.Value].State = ChestState.Closed;
+                Model.Chests[Model.OpeningChestIndex.Value].State = ChestState.Closed;
             }
 
-            _model.Chests[chestIndex].State = ChestState.Opening;
-            _model.OpeningChestIndex = chestIndex;
-            _model.OpeningStartedAt = now;
+            Model.Chests[chestIndex].State = ChestState.Opening;
+            Model.OpeningChestIndex = chestIndex;
+            Model.OpeningStartedAt = now;
             return LogicOperationResult.Success();
         }
 
@@ -78,28 +74,28 @@ namespace Game.TreasureHunt
         /// </summary>
         public LogicOperationResult CompleteOpening(double now)
         {
-            if (!_model.OpeningChestIndex.HasValue)
+            if (!Model.OpeningChestIndex.HasValue)
             {
                 return LogicOperationResult.Fail("No chest is being opened.");
             }
 
-            if (now < _model.OpeningStartedAt + _config.OpeningDurationSeconds)
+            if (now < Model.OpeningStartedAt + _config.OpeningDurationSeconds)
             {
                 return LogicOperationResult.Fail("The opening duration has not passed yet.");
             }
 
-            ChestModel chest = _model.Chests[_model.OpeningChestIndex.Value];
+            ChestModel chest = Model.Chests[Model.OpeningChestIndex.Value];
             chest.State = ChestState.Opened;
-            _model.OpeningChestIndex = null;
-            _model.AttemptsLeft--;
+            Model.OpeningChestIndex = null;
+            Model.AttemptsLeft--;
 
             if (chest.HasReward)
             {
-                _model.Phase = RoundPhase.Won;
+                Model.Phase = RoundPhase.Won;
             }
-            else if (_model.AttemptsLeft == 0)
+            else if (Model.AttemptsLeft == 0)
             {
-                _model.Phase = RoundPhase.Lost;
+                Model.Phase = RoundPhase.Lost;
             }
 
             return LogicOperationResult.Success();
@@ -107,13 +103,13 @@ namespace Game.TreasureHunt
 
         private ChestModel[] CreateChests(IRandom random)
         {
+            int rewardChestIndex = random.Range(0, _config.ChestCount);
             var chests = new ChestModel[_config.ChestCount];
             for (int i = 0; i < chests.Length; i++)
             {
-                chests[i] = new ChestModel();
+                chests[i] = new ChestModel(hasReward: i == rewardChestIndex);
             }
 
-            chests[random.Range(0, chests.Length)].HasReward = true;
             return chests;
         }
     }
