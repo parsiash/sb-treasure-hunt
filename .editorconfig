@@ -1,0 +1,51 @@
+root = true
+
+[*.cs]
+
+# Naming
+#   Private fields:                               _camelCase
+#   Private fields set in the Inspector:          camelCase, no underscore ([SerializeField] private)
+#   Private constants and static readonly fields: PascalCase
+
+# Private fields: _camelCase
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = underscore_camel_case
+dotnet_naming_rule.private_fields.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+# Private constants: PascalCase
+dotnet_naming_rule.private_constants.symbols = private_constants
+dotnet_naming_rule.private_constants.style = pascal_case
+dotnet_naming_rule.private_constants.severity = suggestion
+dotnet_naming_symbols.private_constants.applicable_kinds = field
+dotnet_naming_symbols.private_constants.applicable_accessibilities = private
+dotnet_naming_symbols.private_constants.required_modifiers = const
+
+# Private static readonly fields: PascalCase
+dotnet_naming_rule.private_static_readonly_fields.symbols = private_static_readonly_fields
+dotnet_naming_rule.private_static_readonly_fields.style = pascal_case
+dotnet_naming_rule.private_static_readonly_fields.severity = suggestion
+dotnet_naming_symbols.private_static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_readonly_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_readonly_fields.required_modifiers = static, readonly
+
+# Private fields set in the Inspector: camelCase
+# Standard .editorconfig rules can't see [SerializeField], so this one uses Rider's own settings.
+# Other IDEs ignore it and may suggest an underscore for these fields. Don't add it.
+dotnet_naming_rule.unity_serialized_fields.symbols = unity_serialized_fields
+dotnet_naming_rule.unity_serialized_fields.style = camel_case
+dotnet_naming_rule.unity_serialized_fields.severity = suggestion
+dotnet_naming_rule.unity_serialized_fields.import_to_resharper = True
+dotnet_naming_rule.unity_serialized_fields.resharper_description = Unity serialized field
+dotnet_naming_rule.unity_serialized_fields.resharper_guid = 5f0fdb63-c892-4d2c-9324-15c80b22a7ef
+dotnet_naming_symbols.unity_serialized_fields.applicable_kinds =
+dotnet_naming_symbols.unity_serialized_fields.applicable_accessibilities = private
+dotnet_naming_symbols.unity_serialized_fields.resharper_applicable_kinds = unity_serialised_field
+dotnet_naming_symbols.unity_serialized_fields.resharper_required_modifiers = instance
+
+# Styles
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+dotnet_naming_style.camel_case.capitalization = camel_case
+dotnet_naming_style.pascal_case.capitalization = pascal_case
