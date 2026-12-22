@@ -4,7 +4,6 @@ namespace Game.TreasureHunt
     {
         Closed,
         Opening,
-        OpenedEmpty,
-        OpenedWin
+        Opened
     }
 }

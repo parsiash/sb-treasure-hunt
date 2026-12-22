@@ -27,8 +27,7 @@ namespace Game.TreasureHunt
             IRandom random = new SeededRandom(seed);
 
             _model.Seed = seed;
-            _model.ChestStates = new ChestState[_config.ChestCount];
-            _model.WinningChestIndex = random.Range(0, _config.ChestCount);
+            _model.Chests = CreateChests(random);
             _model.AttemptsLeft = _config.AttemptCount;
             _model.OpeningChestIndex = null;
             _model.Phase = RoundPhase.Playing;
@@ -37,7 +36,7 @@ namespace Game.TreasureHunt
 
         public bool CanBeginOpening(int chestIndex)
         {
-            return _model.Phase == RoundPhase.Playing && _model.ChestStates[chestIndex] == ChestState.Closed;
+            return _model.Phase == RoundPhase.Playing && _model.Chests[chestIndex].State == ChestState.Closed;
         }
 
         /// <summary>
@@ -53,10 +52,10 @@ namespace Game.TreasureHunt
             int? cancelledChestIndex = _model.OpeningChestIndex;
             if (cancelledChestIndex.HasValue)
             {
-                _model.ChestStates[cancelledChestIndex.Value] = ChestState.Closed;
+                _model.Chests[cancelledChestIndex.Value].State = ChestState.Closed;
             }
 
-            _model.ChestStates[chestIndex] = ChestState.Opening;
+            _model.Chests[chestIndex].State = ChestState.Opening;
             _model.OpeningChestIndex = chestIndex;
             _model.OpeningStartedAt = now;
             return new BeginOpeningResult(true, cancelledChestIndex);
@@ -78,24 +77,35 @@ namespace Game.TreasureHunt
                 return CompleteOpeningResult.TooEarly;
             }
 
-            int chestIndex = _model.OpeningChestIndex.Value;
+            ChestModel chest = _model.Chests[_model.OpeningChestIndex.Value];
+            chest.State = ChestState.Opened;
             _model.OpeningChestIndex = null;
             _model.AttemptsLeft--;
 
-            if (chestIndex == _model.WinningChestIndex)
+            if (chest.HasReward)
             {
-                _model.ChestStates[chestIndex] = ChestState.OpenedWin;
                 _model.Phase = RoundPhase.Won;
                 return CompleteOpeningResult.OpenedWin;
             }
 
-            _model.ChestStates[chestIndex] = ChestState.OpenedEmpty;
             if (_model.AttemptsLeft == 0)
             {
                 _model.Phase = RoundPhase.Lost;
             }
 
             return CompleteOpeningResult.OpenedEmpty;
+        }
+
+        private ChestModel[] CreateChests(IRandom random)
+        {
+            var chests = new ChestModel[_config.ChestCount];
+            for (int i = 0; i < chests.Length; i++)
+            {
+                chests[i] = new ChestModel();
+            }
+
+            chests[random.Range(0, chests.Length)].HasReward = true;
+            return chests;
         }
     }
 }

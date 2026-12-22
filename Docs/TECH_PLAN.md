@@ -86,7 +86,7 @@ Rules:
 ### 2.5 Treasure Hunt Minigame
 
 **Logic (pure, deterministic, sync)**
-- State: the round phase (Idle / Playing / Won / Lost), chest states (Closed / Opening / Opened-empty / Opened-win), `OpeningStartedAt` (`double` seconds) for the chest being opened, attempts left, which chest wins, the round's reward and the round seed.
+- State: the round phase (Idle / Playing / Won / Lost), one `ChestModel` per chest (its state, Closed / Opening / Opened, and whether it has a reward), `OpeningStartedAt` (`double` seconds) for the chest being opened, attempts left, the round's reward and the round seed.
 - System operations: `StartRound(seed)`, `BeginOpening(chest, now)`, `CompleteOpening(now)`, with `now` in `double` seconds. Each one validates its preconditions and returns an explicit result. The system enforces every rule: only one chest opening at a time, and only a completed opening counts as success or failure.
 - Every completed opening uses an attempt, including the winning one. The round is lost when the attempts run out without finding the winning chest.
 - **The logic owns cancellation.** If another chest is opening, `BeginOpening` returns it to Closed itself, uses no attempt, and reports it in the result. The brief's most important rule is therefore covered by logic tests.
@@ -110,10 +110,8 @@ stateDiagram-v2
     [*] --> Closed
     Closed --> Opening: BeginOpening
     Opening --> Closed: BeginOpening on another chest (no attempt used)
-    Opening --> OpenedEmpty: CompleteOpening(now ≥ start + T), not the winner (attempt used)
-    Opening --> OpenedWin: CompleteOpening(now ≥ start + T), winner (attempt used) → reward added, round Won
-    OpenedEmpty --> [*]
-    OpenedWin --> [*]
+    Opening --> Opened: CompleteOpening(now ≥ start + T), attempt used. With a reward → reward added, round Won
+    Opened --> [*]
 ```
 
 ### 2.6 Composition
