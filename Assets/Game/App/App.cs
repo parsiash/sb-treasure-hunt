@@ -15,8 +15,9 @@ namespace Game.App
     {
         [SerializeField] private RectTransform uiRoot;
         [SerializeField] private LoadScreen loadScreen;
-        [SerializeField] private TreasureHuntMinigameView minigameViewPrefab;
         [SerializeField] private WalletHudView walletHudViewPrefab;
+        [SerializeField] private ResourceIcons resourceIcons;
+        [SerializeField] private TreasureHuntMinigameView minigameViewPrefab;
 
         private WalletHudView _walletHudView;
         private WalletHudController _walletHudController;
@@ -80,7 +81,7 @@ namespace Game.App
 
             // Wallet HUD
             _walletHudView = Instantiate(walletHudViewPrefab, uiRoot);
-            _walletHudController = new WalletHudController(walletSystem, resourceCatalog, _walletHudView);
+            _walletHudController = new WalletHudController(walletSystem, resourceCatalog, resourceIcons, _walletHudView);
 
             // Treasure hunt minigame
             _minigameView = Instantiate(minigameViewPrefab, uiRoot);
