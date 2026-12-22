@@ -102,8 +102,8 @@ Rules:
 - `Dispose` cancels the lifetime token, which stops any pending opening, and unsubscribes from view events.
 
 **View**
-- `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config), attempts counter ("2 / 3") and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
-- `RoundView`: `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen.
+- `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config) and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
+- `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen.
 - `ChestView`: `ShowClosed()`, `ShowOpening()`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
 - **No progress bar, by choice.** Opening is shown as a clearly distinct chest state. The wait already runs per frame, so a fill bar would be a small addition later.

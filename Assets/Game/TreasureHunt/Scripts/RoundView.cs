@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace Game.TreasureHunt
 {
-    /// <summary>Shows the chests of one round and reports which one was clicked. Contains no rules.</summary>
+    /// <summary>Shows the chests and attempts of one round, and reports which one was clicked. Contains no rules.</summary>
     public sealed class RoundView : MonoBehaviour
     {
         [SerializeField] private ChestView _chestPrefab;
         [SerializeField] private RectTransform _chestRoot;
+        [SerializeField] private TMP_Text _attemptsText;
+        [SerializeField] private string _attemptsFormat;
 
         private readonly List<ChestView> _chests = new List<ChestView>();
 
@@ -35,6 +38,11 @@ namespace Game.TreasureHunt
                 chest.ShowClosed();
                 _chests.Add(chest);
             }
+        }
+
+        public void ShowAttempts(int attemptsLeft, int attemptCount)
+        {
+            _attemptsText.text = string.Format(_attemptsFormat, attemptsLeft, attemptCount);
         }
     }
 }
