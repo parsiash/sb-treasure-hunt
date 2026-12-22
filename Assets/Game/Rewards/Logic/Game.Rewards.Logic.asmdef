@@ -1,0 +1,17 @@
+{
+    "name": "Game.Rewards.Logic",
+    "rootNamespace": "Game.Rewards",
+    "references": [
+        "Game.Core.Logic",
+        "Game.Economy.Logic"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

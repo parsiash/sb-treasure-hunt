@@ -1,0 +1,17 @@
+{
+    "name": "Game.TreasureHunt.Logic",
+    "rootNamespace": "Game.TreasureHunt",
+    "references": [
+        "Game.Core.Logic",
+        "Game.Rewards.Logic"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

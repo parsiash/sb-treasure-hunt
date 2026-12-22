@@ -1,0 +1,16 @@
+{
+    "name": "Game.Economy.Logic",
+    "rootNamespace": "Game.Economy",
+    "references": [
+        "Game.Core.Logic"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
