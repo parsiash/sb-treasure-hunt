@@ -103,7 +103,7 @@ Rules:
 
 **View**
 - `TreasureHuntMinigameView`: Start button, status text (loading, ready, round state, win/loss, invalid config) and the `RoundView`. It starts with "Loading..." and Start hidden; the controller decides when to show it. The texts are set on the prefab. It has no canvas of its own, so the scene provides one.
-- `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen.
+- `RoundView`: everything that belongs to one round, meaning the chests and the attempts counter ("2 / 3"). `ShowRound(chestCount)` fills it with new, closed `ChestView`s, and `ChestClicked` reports the clicked chest's index. The chests sit in a grid of three columns. They keep a fixed size, so up to 15 fit on screen, and with more the grid scrolls. Each round starts at the top.
 - `ChestView`: `ShowClosed()`, `ShowOpening(progress)`, `ShowOpened(hasReward)` and a `Clicked` event, nothing more. It uses no logic types, and its four looks are set on the prefab.
 - Built with uGUI and TextMeshPro, in portrait at a 1080×1920 reference size, following the brief's wireframe. The canvas scaler uses Expand, so everything also fits in a landscape window. The top strip is left free for the wallet HUD. Coloured shapes with text labels stand in for art.
 - **Opening progress bar.** An opening chest shows a bar, drawn with a filled `Image`. The view only draws the progress it is given, from 0 to 1. The controller works it out each frame from the same clock as the wait, so the bar can't drift from the real opening time.

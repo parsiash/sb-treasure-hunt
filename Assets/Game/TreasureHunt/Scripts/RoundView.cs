@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Game.TreasureHunt
 {
@@ -10,6 +11,7 @@ namespace Game.TreasureHunt
     {
         [SerializeField] private ChestView _chestPrefab;
         [SerializeField] private RectTransform _chestRoot;
+        [SerializeField] private ScrollRect _chestScroll;
         [SerializeField] private TMP_Text _attemptsText;
         [SerializeField] private string _attemptsFormat;
 
@@ -29,6 +31,8 @@ namespace Game.TreasureHunt
             {
                 _chests.Add(CreateChest());
             }
+
+            ScrollToTop();
         }
 
         public void ShowAttempts(int attemptsLeft, int attemptCount)
@@ -46,6 +50,12 @@ namespace Game.TreasureHunt
             }
 
             _chests.Clear();
+        }
+
+        private void ScrollToTop()
+        {
+            _chestScroll.StopMovement();
+            _chestRoot.anchoredPosition = Vector2.zero;
         }
 
         private ChestView CreateChest()
