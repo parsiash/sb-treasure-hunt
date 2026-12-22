@@ -17,7 +17,6 @@ namespace Game.TreasureHunt
         [SerializeField] private string _playingStatus;
         [SerializeField] private string _wonStatus;
         [SerializeField] private string _lostStatus;
-        [SerializeField] private string _invalidConfigStatus;
 
         public event Action StartClicked;
 
@@ -51,11 +50,6 @@ namespace Game.TreasureHunt
         public void ShowLost()
         {
             _statusText.text = _lostStatus;
-        }
-
-        public void ShowInvalidConfig()
-        {
-            _statusText.text = _invalidConfigStatus;
         }
     }
 }

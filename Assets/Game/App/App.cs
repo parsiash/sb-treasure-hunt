@@ -13,6 +13,8 @@ namespace Game.App
     public sealed class App : MonoBehaviour
     {
         [SerializeField] private RectTransform _uiRoot;
+        [SerializeField] private GameObject _loadingIndicator;
+        [SerializeField] private LoadErrorDialog _loadErrorDialogPrefab;
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
         [SerializeField] private WalletHudView _walletHudViewPrefab;
 
@@ -21,21 +23,31 @@ namespace Game.App
 
         private void Start()
         {
-            // Destroying App cancels a load in progress.
-            StartAsync(destroyCancellationToken).Forget();
+            Load();
         }
 
-        private async UniTaskVoid StartAsync(CancellationToken cancellationToken)
+        private void OnDestroy()
+        {
+            _treasureHuntController?.Dispose();
+            _walletHudController?.Dispose();
+        }
+
+        private void Load()
+        {
+            // Destroying App cancels a load in progress.
+            LoadAsync(destroyCancellationToken).Forget();
+        }
+
+        /// <summary>Loads the configs, then builds the game. If they can't be loaded, builds nothing and offers a restart.</summary>
+        private async UniTaskVoid LoadAsync(CancellationToken cancellationToken)
         {
             // Core services
             var logger = new UnityLogger();
             var time = new SystemTime();
             var configService = new ResourcesConfigService();
 
-            // Minigame view, created before loading so it can show the loading and invalid config statuses
-            TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
-
             // Configs, which the systems need
+            _loadingIndicator.SetActive(true);
             ResourceCatalog catalog;
             TreasureHuntConfig config;
             try
@@ -47,10 +59,13 @@ namespace Game.App
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.Error($"Invalid config: {exception.Message}");
-                minigameView.ShowInvalidConfig();
+                logger.Error($"Loading failed: {exception.Message}");
+                _loadingIndicator.SetActive(false);
+                ShowLoadError();
                 return;
             }
+
+            _loadingIndicator.SetActive(false);
 
             // Core systems
             var walletSystem = new WalletSystem(catalog);
@@ -61,7 +76,8 @@ namespace Game.App
             WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
             _walletHudController = new WalletHudController(walletSystem, catalog, walletHudView);
 
-            // Treasure hunt minigame, last because it makes the game playable
+            // Treasure hunt minigame
+            TreasureHuntMinigameView minigameView = Instantiate(_minigameViewPrefab, _uiRoot);
             _treasureHuntController = new TreasureHuntController(
                 treasureHuntSystem,
                 config,
@@ -71,10 +87,14 @@ namespace Game.App
                 logger);
         }
 
-        private void OnDestroy()
+        private void ShowLoadError()
         {
-            _treasureHuntController?.Dispose();
-            _walletHudController?.Dispose();
+            LoadErrorDialog dialog = Instantiate(_loadErrorDialogPrefab, _uiRoot);
+            dialog.RestartClicked += () =>
+            {
+                Destroy(dialog.gameObject);
+                Load();
+            };
         }
     }
 }
