@@ -32,14 +32,19 @@ namespace Game.App
                 return;
             }
 
-            var wallet = new WalletSystem(catalog);
-            _walletHudController = new WalletHudController(wallet, catalog, Instantiate(_walletHudViewPrefab, _uiRoot));
+            var time = new SystemTime();
+            var walletSystem = new WalletSystem(catalog);
+            var rewardSystem = new RewardSystem(walletSystem);
+            var treasureHuntSystem = new TreasureHuntSystem(config);
+
+            WalletHudView walletHudView = Instantiate(_walletHudViewPrefab, _uiRoot);
+            _walletHudController = new WalletHudController(walletSystem, catalog, walletHudView);
             _treasureHuntController = new TreasureHuntController(
-                new TreasureHuntSystem(config),
+                treasureHuntSystem,
                 config,
-                new RewardSystem(wallet),
+                rewardSystem,
                 minigameView,
-                new SystemTime(),
+                time,
                 logger);
         }
 
