@@ -6,6 +6,7 @@ using NUnit.Framework;
 
 namespace Game.TreasureHunt.Tests
 {
+    /// <summary>Covers the round rules: seeding, opening and cancelling chests, winning and losing.</summary>
     public sealed class TreasureHuntSystemTests
     {
         private const int ChestCount = 5;

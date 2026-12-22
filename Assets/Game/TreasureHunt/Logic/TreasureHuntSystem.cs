@@ -18,7 +18,7 @@ namespace Game.TreasureHunt
             _config = config;
         }
 
-        /// <summary>Starts a new round. Fails if one is already being played.</summary>
+        /// <summary>Starts a new round. The same seed and config always give the same round. Fails while one is being played.</summary>
         public LogicOperationResult StartRound(int seed)
         {
             if (Model?.Phase == RoundPhase.Playing)
@@ -47,6 +47,7 @@ namespace Game.TreasureHunt
                 return LogicOperationResult.Fail($"Chest {chestIndex} is not closed, or no round is being played.");
             }
 
+            // Cancelled here rather than by the caller, so two chests can never be opening at once.
             CancelOpenings();
 
             ChestModel chest = Model.Chests[chestIndex];
@@ -80,6 +81,7 @@ namespace Game.TreasureHunt
             chest.State = ChestState.Opened;
             Model.AttemptsLeft--;
 
+            // Checked before the attempts, so finding the reward on the last attempt still wins.
             if (chest.HasReward)
             {
                 Model.Phase = RoundPhase.Won;

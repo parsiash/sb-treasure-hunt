@@ -40,6 +40,7 @@ namespace Game.TreasureHunt
         {
             foreach (ChestView chest in _chests)
             {
+                // Destroy waits until the end of the frame, so an old chest could still report a click.
                 chest.Clicked -= OnChestClicked;
                 Destroy(chest.gameObject);
             }
