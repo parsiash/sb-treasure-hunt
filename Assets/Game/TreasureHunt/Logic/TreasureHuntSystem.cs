@@ -31,19 +31,9 @@ namespace Game.TreasureHunt
         }
 
         /// <summary>Checks whether <see cref="BeginOpening"/> would succeed, without changing anything.</summary>
-        public LogicOperationResult CanBeginOpening(int chestIndex)
+        public bool CanBeginOpening(int chestIndex)
         {
-            if (Model?.Phase != RoundPhase.Playing)
-            {
-                return LogicOperationResult.Fail("No round is being played.");
-            }
-
-            if (Model.Chests[chestIndex].State != ChestState.Closed)
-            {
-                return LogicOperationResult.Fail($"Chest {chestIndex} is not closed.");
-            }
-
-            return LogicOperationResult.Success();
+            return Model?.Phase == RoundPhase.Playing && Model.Chests[chestIndex].State == ChestState.Closed;
         }
 
         /// <summary>
@@ -52,10 +42,9 @@ namespace Game.TreasureHunt
         /// </summary>
         public LogicOperationResult BeginOpening(int chestIndex, DateTime now)
         {
-            LogicOperationResult canBegin = CanBeginOpening(chestIndex);
-            if (!canBegin.IsSuccess)
+            if (!CanBeginOpening(chestIndex))
             {
-                return canBegin;
+                return LogicOperationResult.Fail($"Chest {chestIndex} is not closed, or no round is being played.");
             }
 
             CancelOpenings();
