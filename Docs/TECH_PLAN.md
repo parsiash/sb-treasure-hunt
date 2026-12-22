@@ -143,12 +143,13 @@ stateDiagram-v2
 
 ## 3. Folder & Assembly Layout
 
-Everything lives under `Assets/Game/`, grouped by feature. Each feature keeps its code, tests, configs and prefabs together.
+Everything except the scene lives under `Assets/Game/`, grouped by feature. Each feature keeps its code, tests, configs and prefabs together.
 
 ```
 Assets/
+├── Scenes/                      the only scene (Main.unity)
 └── Game/                        Game.asmdef: all Unity-side code below
-    ├── App/                     composition root (App.cs), load screen and the only scene (Main.unity)
+    ├── App/                     composition root (App.cs) and load screen
     ├── Core/
     │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
     │   ├── Scripts/             config service, config asset base type, ILogger, ITime
