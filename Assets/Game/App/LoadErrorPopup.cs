@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Game.App
 {
     /// <summary>Tells the player that the game couldn't load, and offers to try again.</summary>
-    public sealed class LoadErrorDialog : MonoBehaviour
+    public sealed class LoadErrorPopup : MonoBehaviour
     {
         [SerializeField] private Button _restartButton;
 

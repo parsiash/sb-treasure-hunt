@@ -494,7 +494,7 @@ GameObject:
   - component: {fileID: 3226860751578680442}
   - component: {fileID: 4501137553569114984}
   m_Layer: 5
-  m_Name: LoadErrorDialog
+  m_Name: LoadErrorPopup
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -570,7 +570,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8525e76c7206147d59bb63087034fc07, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game::Game.App.LoadErrorDialog
+  m_EditorClassIdentifier: Game::Game.App.LoadErrorPopup
   _restartButton: {fileID: 3478220521228201821}
 --- !u!1 &8372750418048820474
 GameObject:

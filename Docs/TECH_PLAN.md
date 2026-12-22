@@ -126,7 +126,7 @@ stateDiagram-v2
 ### 2.6 Composition
 
 - `App` (a MonoBehaviour in the only scene) is the single entry point. It wires everything by hand in `Awake`/`Start` and disposes the controllers in `OnDestroy`.
-- **Startup order:** `App` creates the core services, loads both configs in a single async step while the scene's "Loading..." text shows, then builds the systems, the wallet HUD and the minigame. If loading fails, it builds none of these and shows the `LoadErrorDialog` instead (§2.7).
+- **Startup order:** `App` creates the core services, loads both configs in a single async step while the `LoadScreen` shows, then builds the systems, the wallet HUD and the minigame. If loading fails, it builds none of these and shows the `LoadErrorPopup` instead (§2.7).
 - Pure C# objects receive their dependencies through constructors. MonoBehaviour views receive nothing. Controllers are given their views.
 
 ### 2.7 Edge-Case Policy
@@ -135,7 +135,7 @@ stateDiagram-v2
 - **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
 - **Config validation:** each config class checks its own values in its constructor and throws if they are invalid, so an invalid config object can't exist, wherever it comes from. `TreasureHuntConfig` needs at least 1 chest, at least 1 attempt and a duration that isn't negative. `RewardTable` can't be empty, every entry has 0 < min ≤ max, and `ResourceCatalog` has no duplicate ids. The one rule that spans both configs, that every reward's resource is in the catalog, is `RewardTable.EnsureResourcesExist`, which `App` calls after loading. `[Min]` attributes on the ScriptableObject only help while editing. M ≥ N is valid and simply means a guaranteed win.
 - **Exceptions are only for broken config.** Gameplay operations, where failing is normal, return a `LogicOperationResult`.
-- **A failed load is visible:** if either config fails to load or the check fails, `App` shows the `LoadErrorDialog`, and the details go to `ILogger`. Its Restart button runs the whole load again from the beginning. The dialog and the "Loading..." text belong to `App`, so the minigame only appears once everything has loaded.
+- **A failed load is visible:** if either config fails to load or the check fails, `App` shows the `LoadErrorPopup`, and the details go to `ILogger`. Its Restart button runs the whole load again from the beginning. The popup and the `LoadScreen` belong to `App`, so the minigame only appears once everything has loaded.
 
 ---
 
@@ -146,7 +146,7 @@ Everything lives under `Assets/Game/`, grouped by feature. Each feature keeps it
 ```
 Assets/
 └── Game/                        Game.asmdef: all Unity-side code below
-    ├── App/                     composition root (App.cs), load error dialog and the only scene (Main.unity)
+    ├── App/                     composition root (App.cs), load screen, load error popup and the only scene (Main.unity)
     ├── Core/
     │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
     │   ├── Scripts/             config service, config asset base type, ILogger, ITime
@@ -185,10 +185,10 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Round and chest state, the system's operations and seeded randomness. Tests cover every chest rule in §2.5, including cancellation and refusing to complete early.
 
 3. **Controller and views: first playable**
-   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows an error dialog with a Restart button. All chest and round states are on screen and clearly distinguishable.
+   Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows an error popup with a Restart button. All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
-   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same error dialog. After this step, all the gameplay the brief asks for is done.
+   The reward is rolled at round start and granted through `RewardSystem` on a win. The startup check for the reward table goes in here and uses the same error popup. After this step, all the gameplay the brief asks for is done.
 
 5. **Edge-case pass by hand**
    Rapid clicks, switching chests mid-opening, clicking an opened chest mid-opening, leaving play mode mid-opening, M ≥ N, T = 0, a missing config file, and a broken reward table (empty, min above max, unknown resource id).

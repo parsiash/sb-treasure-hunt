@@ -234,8 +234,9 @@ GameObject:
   - component: {fileID: 465899064}
   - component: {fileID: 465899063}
   - component: {fileID: 465899062}
+  - component: {fileID: 465899065}
   m_Layer: 5
-  m_Name: LoadingText
+  m_Name: LoadScreen
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -362,6 +363,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1000, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &465899065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465899061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15d2c6d3950b04cf99a002b57be24855, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Game.App.LoadScreen
 --- !u!1 &1059455773
 GameObject:
   m_ObjectHideFlags: 0
@@ -608,8 +621,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Game.App.App
   _uiRoot: {fileID: 216686357}
-  _loadingIndicator: {fileID: 465899061}
-  _loadErrorDialogPrefab: {fileID: 4501137553569114984, guid: bf80ab8e04edd4849804107ed733eb01, type: 3}
+  _loadScreen: {fileID: 465899065}
+  _loadErrorPopupPrefab: {fileID: 4501137553569114984, guid: bf80ab8e04edd4849804107ed733eb01, type: 3}
   _minigameViewPrefab: {fileID: 7013069678290926280, guid: ae9b1a2f2ec344bdcbf0e7dc50bd041d, type: 3}
   _walletHudViewPrefab: {fileID: 1424564612990690686, guid: 3ce9ec1438ad7452e937de4b8e201b70, type: 3}
 --- !u!4 &1981494190

@@ -13,8 +13,8 @@ namespace Game.App
     public sealed class App : MonoBehaviour
     {
         [SerializeField] private RectTransform _uiRoot;
-        [SerializeField] private GameObject _loadingIndicator;
-        [SerializeField] private LoadErrorDialog _loadErrorDialogPrefab;
+        [SerializeField] private LoadScreen _loadScreen;
+        [SerializeField] private LoadErrorPopup _loadErrorPopupPrefab;
         [SerializeField] private TreasureHuntMinigameView _minigameViewPrefab;
         [SerializeField] private WalletHudView _walletHudViewPrefab;
 
@@ -47,7 +47,7 @@ namespace Game.App
             var configService = new ResourcesConfigService();
 
             // Configs, which the systems need
-            _loadingIndicator.SetActive(true);
+            _loadScreen.Show();
             ResourceCatalog resourceCatalog;
             TreasureHuntConfig treasureHuntConfig;
             try
@@ -60,12 +60,12 @@ namespace Game.App
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.Error($"Loading failed: {exception.Message}");
-                _loadingIndicator.SetActive(false);
+                _loadScreen.Hide();
                 ShowLoadError();
                 return;
             }
 
-            _loadingIndicator.SetActive(false);
+            _loadScreen.Hide();
 
             // Core systems
             var walletSystem = new WalletSystem(resourceCatalog);
@@ -95,10 +95,10 @@ namespace Game.App
 
         private void ShowLoadError()
         {
-            LoadErrorDialog dialog = Instantiate(_loadErrorDialogPrefab, _uiRoot);
-            dialog.RestartClicked += () =>
+            LoadErrorPopup popup = Instantiate(_loadErrorPopupPrefab, _uiRoot);
+            popup.RestartClicked += () =>
             {
-                Destroy(dialog.gameObject);
+                Destroy(popup.gameObject);
                 Load();
             };
         }
