@@ -26,7 +26,7 @@ A small Unity 6 (6000.7.1f1) game project, organized by feature.
 - Naming and code style follow `.editorconfig`. Read it before writing code.
 - Serialized fields are `[SerializeField] private`.
 - Keep one `MonoBehaviour` or `ScriptableObject` per file, with the file named after the class.
-- Tunable values and reward types belong in config assets, not in code.
+- Tunable values belong in config assets, not in code.
 - **Comments are brief** and make the code easier to understand, without restating it:
   - Every type has at least a one-line `<summary>`, and so do the important methods of its public API.
   - Critical or surprising code gets a one-line comment right above it, saying why or how it behaves that way.

@@ -203,7 +203,7 @@ If time runs out, the one optional piece goes: controller tests.
 **Never cut:**
 - the chest rules and cancellation, with their tests
 - config-driven N/M/T
-- reward types defined in config
+- reward types that are easy to add
 - every game state on screen
 - the README
 
