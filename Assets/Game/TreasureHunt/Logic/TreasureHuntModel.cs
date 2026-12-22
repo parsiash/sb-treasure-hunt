@@ -1,0 +1,21 @@
+using System.Collections.Generic;
+
+namespace Game.TreasureHunt
+{
+    /// <summary>State of one round. Only <see cref="TreasureHuntSystem"/> changes it.</summary>
+    public sealed class TreasureHuntModel
+    {
+        public int Seed { get; }
+        public IReadOnlyList<ChestModel> Chests { get; }
+        public RoundPhase Phase { get; internal set; }
+        public int AttemptsLeft { get; internal set; }
+
+        public TreasureHuntModel(int seed, IReadOnlyList<ChestModel> chests, int attemptCount)
+        {
+            Seed = seed;
+            Chests = chests;
+            AttemptsLeft = attemptCount;
+            Phase = RoundPhase.Playing;
+        }
+    }
+}
