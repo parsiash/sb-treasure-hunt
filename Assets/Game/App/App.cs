@@ -1,4 +1,5 @@
 using System;
+using Game.Core;
 using Game.TreasureHunt;
 using UnityEngine;
 
@@ -16,7 +17,11 @@ namespace Game.App
         {
             TreasureHuntConfig config = CreateTreasureHuntConfig();
             TreasureHuntMinigameView view = Instantiate(_minigameViewPrefab, _uiRoot);
-            _treasureHuntController = new TreasureHuntController(new TreasureHuntSystem(config), config, view);
+            _treasureHuntController = new TreasureHuntController(
+                new TreasureHuntSystem(config),
+                config,
+                view,
+                new SystemTime());
         }
 
         private void OnDestroy()

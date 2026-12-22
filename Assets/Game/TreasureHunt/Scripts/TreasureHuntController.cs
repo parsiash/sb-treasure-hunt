@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Game.Core;
 
 namespace Game.TreasureHunt
 {
@@ -12,17 +13,20 @@ namespace Game.TreasureHunt
         private readonly TreasureHuntSystem _system;
         private readonly TreasureHuntConfig _config;
         private readonly TreasureHuntMinigameView _view;
+        private readonly ITime _time;
 
         private CancellationTokenSource _openingCancellation;
 
         public TreasureHuntController(
             TreasureHuntSystem system,
             TreasureHuntConfig config,
-            TreasureHuntMinigameView view)
+            TreasureHuntMinigameView view,
+            ITime time)
         {
             _system = system;
             _config = config;
             _view = view;
+            _time = time;
 
             _view.StartClicked += OnStartClicked;
             _view.Round.ChestClicked += OnChestClicked;
@@ -64,7 +68,7 @@ namespace Game.TreasureHunt
             int? cancelledChestIndex = _system.Model.OpeningChestIndex;
 
             CancelOpening();
-            _system.BeginOpening(chestIndex, DateTime.UtcNow);
+            _system.BeginOpening(chestIndex, _time.UtcNow);
 
             if (cancelledChestIndex.HasValue)
             {
@@ -82,7 +86,7 @@ namespace Game.TreasureHunt
             ChestModel chest = _system.Model.Chests[chestIndex];
             ChestView chestView = _view.Round.Chests[chestIndex];
 
-            DateTime now = DateTime.UtcNow;
+            DateTime now = _time.UtcNow;
             while (now < chest.OpeningEndsAt)
             {
                 chestView.SetOpeningProgress(GetOpeningProgress(chest, now));
@@ -94,7 +98,7 @@ namespace Game.TreasureHunt
                     return;
                 }
 
-                now = DateTime.UtcNow;
+                now = _time.UtcNow;
             }
 
             _system.CompleteOpening(chestIndex, now);
