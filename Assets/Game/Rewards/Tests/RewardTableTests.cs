@@ -11,12 +11,6 @@ namespace Game.Rewards.Tests
         private const string Coins = "coins";
         private const string Gems = "gems";
 
-        private readonly ResourceCatalog _catalog = new ResourceCatalog(new[]
-        {
-            new ResourceDefinition(Coins, "Coins"),
-            new ResourceDefinition(Gems, "Gems")
-        });
-
         /// <summary>Rolls give every resource and every amount in its range, both ends included, and nothing else.</summary>
         [Test]
         public void Roll_CanGiveEveryEntryAndAmountInRange()
@@ -32,27 +26,36 @@ namespace Game.Rewards.Tests
             }));
         }
 
-        /// <summary>The amounts must be positive and in order, and the resource must exist.</summary>
-        [TestCase(Coins, 1, 1, true)]
-        [TestCase(Coins, 2, 1, false)]
-        [TestCase(Coins, 0, 1, false)]
-        [TestCase("wood", 1, 2, false)]
-        public void IsValid_ChecksEveryEntry(string resourceId, int minAmount, int maxAmount, bool isValid)
+        /// <summary>The amounts must be positive and in order. A range of a single amount is fine.</summary>
+        [TestCase(1, 1, true)]
+        [TestCase(2, 1, false)]
+        [TestCase(0, 1, false)]
+        public void NewEntry_ChecksItsAmountRange(int minAmount, int maxAmount, bool isValid)
         {
-            var table = new RewardTable(new[]
-            {
-                new RewardTableEntry(Gems, 1, 2), new RewardTableEntry(resourceId, minAmount, maxAmount)
-            });
-
-            Assert.That(table.IsValid(_catalog, out string errorMessage), Is.EqualTo(isValid));
-            Assert.That(errorMessage, isValid ? Is.Null : Is.Not.Empty);
+            Assert.That(
+                () => new RewardTableEntry(Coins, minAmount, maxAmount),
+                isValid ? Throws.Nothing : Throws.ArgumentException);
         }
 
         /// <summary>A roll always needs something to pick.</summary>
         [Test]
-        public void IsValid_EmptyTable_IsRejected()
+        public void NewTable_WithoutEntries_IsRejected()
         {
-            Assert.That(new RewardTable(new RewardTableEntry[0]).IsValid(_catalog, out _), Is.False);
+            Assert.That(() => new RewardTable(new RewardTableEntry[0]), Throws.ArgumentException);
+        }
+
+        /// <summary>One unknown resource is enough to reject the table, wherever it is.</summary>
+        [TestCase(Coins, true)]
+        [TestCase("wood", false)]
+        public void EnsureResourcesExist_ChecksEveryEntry(string resourceId, bool isValid)
+        {
+            var catalog = new ResourceCatalog(new[]
+            {
+                new ResourceDefinition(Coins, "Coins"), new ResourceDefinition(Gems, "Gems")
+            });
+            var table = new RewardTable(new[] { new RewardTableEntry(Gems, 1, 2), new RewardTableEntry(resourceId, 1, 2) });
+
+            Assert.That(() => table.EnsureResourcesExist(catalog), isValid ? Throws.Nothing : Throws.ArgumentException);
         }
     }
 }
