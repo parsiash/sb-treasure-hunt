@@ -77,9 +77,9 @@ Rules:
 ### 2.4 Economy
 
 - **Resource catalog:** the list of resources in the game, each with an id and a display name. For now: Coins and Gems. The wallet and the HUD both read it.
-- **Wallet:** `WalletModel` is a `Dictionary<string, long>` of resource id → amount. It starts with every catalog entry at 0, so the HUD shows both counters before any reward. `WalletSystem` is the only thing that changes it, and raises `Changed` when it does.
+- **Wallet:** `WalletModel` is a `Dictionary<string, long>` of resource id → amount. It starts with every catalog entry at 0, so the HUD shows both counters before any reward. `WalletSystem` is the only thing that changes it, and raises `Changed` with the resource id when it does. `Add` rejects unknown resources and amounts that aren't positive.
 - **Reward table:** part of `TreasureHuntConfig`. Each entry has a resource id and a min and max amount. A roll picks an entry with equal probability, then an amount in its range, and produces a `Resource` (id + amount).
-- **Wallet HUD:** `WalletHudController` builds one counter per catalog entry and updates them on `Changed`.
+- **Wallet HUD:** `WalletHudController` builds one counter per catalog entry and updates only the changed one on `Changed`.
 
 **To add a new reward type:** add one entry to the catalog and one to the reward table. No code changes.
 
@@ -127,7 +127,7 @@ stateDiagram-v2
 
 - **Rewards persist across rounds within a session.** This is how I read the brief's "persist across rounds". Nothing is saved to disk, and the README says so.
 - **Input guards:** clicks are ignored on the chest that is already opening, on opened chests and after the round has ended. The controller checks this before it cancels anything, so an ignored click never interrupts the current opening. Start is only offered when no round is active and the config is valid.
-- **Config validation:** `[Min]`/`[Range]` attributes on the ScriptableObject cover the numbers. One startup check covers the reward table: it is not empty, every entry has min ≤ max, and every resource id exists in the catalog. M ≥ N is valid and simply means a guaranteed win.
+- **Config validation:** `[Min]`/`[Range]` attributes on the ScriptableObject cover the numbers. One startup check, `RewardTable.IsValid`, covers the reward table: it is not empty, every entry has 0 < min ≤ max, and every resource id exists in the catalog. It is plain logic, so it also covers configs that don't come from an asset. M ≥ N is valid and simply means a guaranteed win.
 - **Invalid config is visible:** if either config fails to load or the check fails, the existing status text shows "Invalid config", Start stays hidden, and the details go to `ILogger`. There is no separate error panel.
 
 ---
@@ -178,7 +178,7 @@ A playable round comes right after the logic, so UI problems show up early. Each
    Views, controller with cancellable openings, input guards, `App` wiring, `ILogger` and `IConfigService`. N, M and T come from the config asset through the config service, and a failed load shows "Invalid config". Until the config asset and service exist, `App` creates the config in code. All chest and round states are on screen and clearly distinguishable.
 
 4. **Catalog, reward table, wallet and HUD**
-   The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. After this step, all the gameplay the brief asks for is done.
+   The reward is rolled at round start and added to the wallet on a win. The startup check for the reward table goes in here and uses the same "Invalid config" status. Until the config service from step 3 exists, `App` creates the catalog and reward table in code too, and logs a failed check with `Debug.LogError`. After this step, all the gameplay the brief asks for is done.
 
 5. **Edge-case pass by hand**
    Rapid clicks, switching chests mid-opening, clicking an opened chest mid-opening, leaving play mode mid-opening, M ≥ N, T = 0, a missing config file, and a broken reward table (empty, min above max, unknown resource id).
