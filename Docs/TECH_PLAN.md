@@ -149,7 +149,9 @@ Everything except the scene lives under `Assets/Game/`, grouped by feature. Each
 Assets/
 ├── Scenes/                      the only scene (Main.unity)
 └── Game/                        Game.asmdef: all Unity-side code below
-    ├── App/                     composition root (App.cs) and load screen
+    ├── App/
+    │   ├── Scripts/             composition root (App.cs), load screen and its error popup
+    │   └── Prefabs/             load screen prefab
     ├── Core/
     │   ├── Logic/               Game.Logic.asmdef (no engine references): IRandom
     │   ├── Scripts/             config service, config asset base type, ILogger, ITime
