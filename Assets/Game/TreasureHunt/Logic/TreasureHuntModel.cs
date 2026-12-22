@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace Game.TreasureHunt
@@ -11,14 +10,6 @@ namespace Game.TreasureHunt
         public RoundPhase Phase { get; internal set; }
         public int AttemptsLeft { get; internal set; }
 
-        /// <summary>Creates the idle state, before any round has started.</summary>
-        public TreasureHuntModel()
-        {
-            Chests = Array.Empty<ChestModel>();
-            Phase = RoundPhase.Idle;
-        }
-
-        /// <summary>Creates a round that is ready to be played.</summary>
         public TreasureHuntModel(int seed, IReadOnlyList<ChestModel> chests, int attemptCount)
         {
             Seed = seed;

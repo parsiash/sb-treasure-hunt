@@ -10,19 +10,18 @@ namespace Game.TreasureHunt
     {
         private readonly TreasureHuntConfig _config;
 
-        /// <summary>The current round. Each new round replaces it, so don't hold on to it across rounds.</summary>
+        /// <summary>The current or last round, or null before the first one. Each new round replaces it.</summary>
         public TreasureHuntModel Model { get; private set; }
 
         public TreasureHuntSystem(TreasureHuntConfig config)
         {
             _config = config;
-            Model = new TreasureHuntModel();
         }
 
         /// <summary>Starts a new round. Fails if one is already being played.</summary>
         public LogicOperationResult StartRound(int seed)
         {
-            if (Model.Phase == RoundPhase.Playing)
+            if (Model?.Phase == RoundPhase.Playing)
             {
                 return LogicOperationResult.Fail("A round is already being played.");
             }
@@ -34,7 +33,7 @@ namespace Game.TreasureHunt
         /// <summary>Checks whether <see cref="BeginOpening"/> would succeed, without changing anything.</summary>
         public LogicOperationResult CanBeginOpening(int chestIndex)
         {
-            if (Model.Phase != RoundPhase.Playing)
+            if (Model?.Phase != RoundPhase.Playing)
             {
                 return LogicOperationResult.Fail("No round is being played.");
             }
@@ -73,7 +72,7 @@ namespace Game.TreasureHunt
         /// </summary>
         public LogicOperationResult CompleteOpening(int chestIndex, DateTime now)
         {
-            if (Model.Phase != RoundPhase.Playing)
+            if (Model?.Phase != RoundPhase.Playing)
             {
                 return LogicOperationResult.Fail("No round is being played.");
             }
